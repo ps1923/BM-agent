@@ -22,6 +22,7 @@
       { "from": "../index.html", "to": "app/index.html" },
       { "from": "../app.js", "to": "app/app.js" },
       { "from": "../api-config.js", "to": "app/api-config.js" },
+      { "from": "../frontend-preview.js", "to": "app/frontend-preview.js" },
       { "from": "../styles.css", "to": "app/styles.css" },
       { "from": "runtime", "to": "runtime", "filter": ["**/*"] }
     ],

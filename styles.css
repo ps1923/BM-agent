@@ -5,6 +5,15 @@
 }
 
 * { box-sizing: border-box; }
+.frontend-preview-entry { display: block; margin-top: 16px; color: #475569; font-size: 13px; text-align: center; text-underline-offset: 4px; }
+.frontend-preview-toolbar { position: fixed; z-index: 100000; bottom: 16px; left: 50%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; width: max-content; max-width: calc(100% - 24px); padding: 12px 18px; border: 1px solid #334155; border-radius: 14px; color: #f8fafc; background: #0f172a; box-shadow: 0 8px 30px #0f172a33; transform: translateX(-50%); }
+.frontend-preview-toolbar strong { font-size: 12px; }
+.frontend-preview-toolbar nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.frontend-preview-toolbar a { color: #cbd5e1; font-size: 12px; white-space: nowrap; text-decoration: none; }
+.frontend-preview-toolbar a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.frontend-preview-toolbar a:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 4px; }
+.frontend-preview-toolbar .frontend-preview-exit { color: #fbbf24; }
+.is-frontend-preview .library-content, .is-frontend-preview .dashboard-content, .is-frontend-preview .rag-main { padding-bottom: 130px; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 button, textarea, input { font: inherit; }
 button { cursor: pointer; }

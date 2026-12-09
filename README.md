@@ -25,9 +25,11 @@ Java API 和两个 Python Harness 是独立服务，通过 MCP 通信。它们�
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-访问 <http://127.0.0.1:8000/>，在终端按 `Ctrl+C` 停止。前端无需 npm 安装或构建，也不需要启动 Java、MySQL、Harness 或 Docker；这里的静态服务器可以使用本机已有的 Python 3，后文的 Python 版本要求针对 Harness。
+访问 <http://127.0.0.1:8000/?preview=1> 即可进入纯前端预览，在终端按 `Ctrl+C` 停止。前端无需 npm 安装或构建，也不需要启动 Java、MySQL、Harness 或 Docker；这里的静态服务器可以使用本机已有的 Python 3，后文的 Python 版本要求针对 Harness。
 
-当前前端保留真实认证：后端不可用时，可以查看登录入口及其静态样式，但登录、实验库、画布和教师工作台需要后端会话及数据。直接访问受保护页面会返回登录入口；目前没有通过 URL 参数开启的离线演示或模拟登录模式。页面会尝试恢复会话，并在 API 不可用时显示错误。RAG 页面中的示例流程也不代表真实检索结果。
+预览模式使用浏览器内的示例数据，底部导航可切换实验库、学生工作台、教师工作台、画布、知识案例、个人中心和登录页；创建向导可演示方向、周期、难度和示例方案。所有业务 API 请求均在本地处理，保存、正式创建实验、提交代码和获取 Git 凭据等操作会提示需要后端，不会修改真实数据。预览会话的浏览器存储与正式页面分开。
+
+此入口仅在本机 `localhost`、`127.0.0.1`、`[::1]` 的 HTTP 页面或本地 `file:` 页面上启用，不适用于 Electron 桌面端或远程部署。教师页可直接访问 <http://127.0.0.1:8000/?preview=1&role=teacher#/teacher>。不带 `preview=1` 的正式入口仍通过后端认证，不会因连接失败自动切换到示例数据；本地登录页也提供“仅预览前端”链接。
 
 ## 运行方式选择
 
@@ -126,7 +128,7 @@ Bug 经验按实验隔离：AI 只能起草案例；学生确认后提交，授�
 
 当前浏览器页面已包含真实认证、课程和实验发布入口：
 
-- 学生和教师账号由教师或平台负责人员提供，并通过 BCrypt 密码哈希认证；静态页面没有离线账号或免认证入口
+- 正式业务账号由教师或平台负责人员提供，并通过 BCrypt 密码哈希认证；本地前端预览的示例身份不是真实账号，不能用于访问后端
 - 服务端通过 HttpOnly 会话 Cookie 识别当前用户，前端不保存密码、Token 或角色选择
 - 教师可创建课程并获得邀请码；学生可使用邀请码加入课程
 - 教师选择自己的实验草稿发布到课程后，课程成员才能访问该实验
@@ -291,7 +293,7 @@ location ^~ /api/ {
 
 `proxy_pass` 不带 URI 后缀，确保 `/api/...` 路径原样送到 Spring API。使用 HTTPS 时，后端环境需设置 `AUTH_SECURE_COOKIE=true`、`AUTH_COOKIE_SAME_SITE=Lax`，并将 `ALLOWED_ORIGIN` 配置为精确的站点 origin（例如 `https://教学系统域名`）。跨源 API 覆盖还要求后端允许精确前端 origin；`SameSite=Lax` Cookie 不应被设计为跨站认证方案。Nginx 规则、TLS 和生产环境变量都必须先检查现有服务器配置、取得维护授权后再应用。
 
-若站点部署在 `/bm-agent/` 子路径，页面默认请求 `/bm-agent/api/...`，Nginx 需要将外部挂载前缀映射到后端原有 `/api/...`，并单独提供静态入口。下面仅为路由示例，不能替换现有站点配置；发布包必须在静态别名目录内包含 `index.html`、`app.js`、`api-config.js`、`styles.css` 和 `assets/` 目录，保持相对路径以正确显示学习助手图像：
+若站点部署在 `/bm-agent/` 子路径，页面默认请求 `/bm-agent/api/...`，Nginx 需要将外部挂载前缀映射到后端原有 `/api/...`，并单独提供静态入口。下面仅为路由示例，不能替换现有站点配置；发布包必须在静态别名目录内包含 `index.html`、`app.js`、`api-config.js`、`frontend-preview.js`、`styles.css` 和 `assets/` 目录，保持相对路径以正确显示学习助手图像：
 
 ```nginx
 location = /bm-agent {
@@ -345,6 +347,7 @@ mvn -f backend/pom.xml test
 .\.venv\Scripts\python.exe -m harnesses.mcp_smoke
 node --test tests/api-config.test.js
 node --test tests/acceptance-criteria-ui.test.js tests/teacher-evidence-ui.test.js tests/tree-node-numbering.test.js
+node --test tests/frontend-preview.test.js
 node --check app.js
 docker compose config --quiet
 ```
@@ -353,7 +356,9 @@ docker compose config --quiet
 
 ### 当前验证状态（2026-12-09）
 
-最近一次针对当前前端代码的检查中，`node --check app.js` 通过；上述四个 Node 测试文件共 40 项，34 项通过、6 项失败。失败集中在 `teacher-evidence-ui.test.js` 的教师运行摘要、时间线及重试相关用例，需继续排查；不能据此声明教师工作台已完成回归验收。
+本次前端预览功能的 `app.js` 和 `frontend-preview.js` 语法检查通过；预览专项、API 配置、验收准则和树状编号四个测试文件共 27 项，全部通过。浏览器中已检查实验库、学生页、教师页、画布、知识案例和创建向导，并确认正式创建操作会显示只读提示。
+
+此前四个原有 Node 测试文件的回归记录为 40 项中 34 项通过、6 项失败。失败集中在 `teacher-evidence-ui.test.js` 的教师运行摘要、时间线及重试相关用例；本次未重新运行或修复该文件，不能声明教师工作台已完成回归验收。
 
 完整 Java 构建、Python 依赖安装和本地后端启动尚未完成验证，数据库与 Gitea 端到端链路也未完成验收。静态页面能够访问只说明静态服务器正常，不表示登录、实验创建、Git 验收或 RAG 已可用。
 

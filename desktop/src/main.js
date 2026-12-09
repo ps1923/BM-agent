@@ -59,6 +59,7 @@ async function createWindow() {
       ['/index.html', packagedPagePath],
       ['/app.js', path.join(path.dirname(packagedPagePath), 'app.js')],
       ['/api-config.js', path.join(path.dirname(packagedPagePath), 'api-config.js')],
+      ['/frontend-preview.js', path.join(path.dirname(packagedPagePath), 'frontend-preview.js')],
       ['/styles.css', path.join(path.dirname(packagedPagePath), 'styles.css')],
     ]);
     const filePath = allowed.get(decodeURIComponent(url.pathname));

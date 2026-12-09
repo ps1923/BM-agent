@@ -232,6 +232,9 @@ const STORAGE_KEYS = {
   terminalSessionRequestPrefix: 'bmhs.terminalSession.request.',
   terminalCommandPrefix: 'bmhs.terminalCommand.',
 };
+if (window.BMFrontendPreview?.enabled) {
+  Object.keys(STORAGE_KEYS).forEach((key) => { STORAGE_KEYS[key] = `bmhs.preview.${STORAGE_KEYS[key]}`; });
+}
 let currentUser = null;
 let sessionReady = false;
 let pendingProtectedRoute = null;
@@ -3826,6 +3829,14 @@ function formatDifficulty(value) {
 }
 
 function formatDurationMinutes(minutes) {
+  const value = Number(minutes);
+  const total = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+  const hours = Math.floor(total / 60);
+  const remainder = total % 60;
+  return [hours ? `${hours} 小时` : '', remainder || !hours ? `${remainder} 分钟` : ''].filter(Boolean).join(' ');
+}
+
+function applyDurationMinutes(minutes) {
   const hours = Math.max(1, Math.round(Number(minutes || 1440) / 60));
   durationHoursInput.value = hours;
   updateDurationPreview();
@@ -3885,7 +3896,7 @@ async function resumeCreationDraft(sessionId) {
       configured: 3, planning: 3, plan_ready: 3, failed: session.durationMinutes ? 3 : directionReady ? 2 : 1,
     };
     createStep = statusSteps[session.status] || 1;
-    if (session.durationMinutes) formatDurationMinutes(session.durationMinutes);
+    if (session.durationMinutes) applyDurationMinutes(session.durationMinutes);
     selectedDifficulty = formatDifficulty(session.difficulty);
     document.querySelectorAll('[data-choice-group="difficulty"]').forEach((choice) => {
       choice.classList.toggle('is-selected', choice.dataset.value === selectedDifficulty);
@@ -4741,6 +4752,7 @@ function updateDurationPreview() {
 }
 
 async function apiRequest(path, options = {}) {
+  if (window.BMFrontendPreview?.enabled) return window.BMFrontendPreview.request(path, options);
   if (API_BASE_URL_ERROR) throw new Error(`API 地址配置错误：${API_BASE_URL_ERROR}`);
   const { timeoutMs: requestedTimeoutMs = 60000, signal: requestSignal, ...fetchOptions } = options;
   const timeoutMs = Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0
