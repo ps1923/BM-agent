@@ -1,4 +1,100 @@
-# 学习画布
+# BM-HS 学习画布
+
+面向软件实验教学的学习平台，包含实验方向澄清、学习树规划、课程发布、Git commit 验收和教师评价。学生在本地 IDE 编码，将代码推送到实验对应的 Gitea 仓库后，由平台检查指定 commit。
+
+## 技术组成与目录
+
+| 组成 | 技术与位置 | 职责 |
+| --- | --- | --- |
+| 浏览器前端 | HTML、CSS、JavaScript；根目录 `index.html`、`styles.css`、`app.js`、`api-config.js` 和 `assets/` | 登录、实验库、画布、学生与教师工作台 |
+| 主后端 | Java 17、Spring Boot 4.1.1；`backend/` | 认证、课程、实验、权限、数据库读写和 Git 验收编排 |
+| 需求 Harness | Python、MCP；`harnesses/requirements/` | 澄清并确认实验方向 |
+| 规划 Harness | Python、MCP；`harnesses/planner/` | 根据已确认方向、周期和难度生成学习树 |
+| 业务数据库 | MySQL；`database/` | 保存用户、课程、实验、进度及验收记录 |
+| 代码托管 | Gitea；`compose.yaml` | 保存学生已 push 的源码与 Git 历史 |
+| 可选桌面端 | Electron；`desktop/` | Windows 学生端，不是浏览器前端的启动依赖 |
+| 历史兼容组件 | `dsh-plugin/`、`workspace/` | 旧 DSH 和服务器工作区流程，按需回归验证 |
+
+Java API 和两个 Python Harness 是独立服务，通过 MCP 通信。它们可以直接在本机运行，也可以分别在容器中运行。Gitea 容器使用 SQLite 保存自身元数据，与平台业务使用的 MySQL 是两个独立的数据存储。
+
+## 仅预览前端
+
+如果只想打开当前静态页面，在项目根目录执行：
+
+```powershell
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+访问 <http://127.0.0.1:8000/>，在终端按 `Ctrl+C` 停止。前端无需 npm 安装或构建，也不需要启动 Java、MySQL、Harness 或 Docker；这里的静态服务器可以使用本机已有的 Python 3，后文的 Python 版本要求针对 Harness。
+
+当前前端保留真实认证：后端不可用时，可以查看登录入口及其静态样式，但登录、实验库、画布和教师工作台需要后端会话及数据。直接访问受保护页面会返回登录入口；目前没有通过 URL 参数开启的离线演示或模拟登录模式。页面会尝试恢复会话，并在 API 不可用时显示错误。RAG 页面中的示例流程也不代表真实检索结果。
+
+## 运行方式选择
+
+| 目标 | 所需环境 | 启动入口 |
+| --- | --- | --- |
+| 静态页面预览 | 可用的静态 HTTP 服务器 | 上述前端命令 |
+| 本地直接运行核心业务 | Java 17、Maven 3.9+、Python 3.11+、可连接的 MySQL | 下文“本地运行 Harness 与后端” |
+| 容器运行核心业务 | 可运行 Linux 容器的 Docker Engine / Docker Desktop、Compose、可连接的 MySQL | 下文 Docker Compose 命令 |
+| 联调 Git 仓库与提交验收 | 核心业务服务、Gitea、相应密钥及地址配置 | 下文 Git 集成配置 |
+
+Docker 镜像包含运行环境、依赖和程序：Python 镜像包含 `.py` 源码；Java 镜像先用 Maven 编译源码，最终仅包含 Java 运行环境和 `.jar`。选择容器方式时，主机无需另装项目所需的 Java、Maven 和 Harness Python 环境。数据库数据通过独立存储持久化，密码和令牌通过运行配置注入。
+
+仓库不提供预编译的后端 JAR；应从当前源码构建。后端产物名为 `bm-hs-api-0.1.0.jar`，文件名中的版本号不能用于判断它是否包含最新代码。修改源码后需重新构建本地 JAR 或容器镜像。
+
+### Docker Compose
+
+当前 Compose 包含 Java API、两个 Harness 和 Gitea，**不包含前端静态服务器、MySQL、Embedding 或 Chroma 服务**。启动前应完成下文的数据库初始化或迁移，并准备业务数据库账号。Windows Docker Desktop 需要启用可用的 Linux 容器引擎；仅有 `docker` 命令并不代表引擎已运行。
+
+在项目根目录的 PowerShell 中配置数据库连接。以下地址对应容器访问主机 MySQL；实际地址、账号和访问权限应与自己的数据库环境一致：
+
+```powershell
+$env:DB_URL = 'jdbc:mysql://host.docker.internal:3306/BM-sql?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai'
+$env:DB_USER = 'bm_app'
+$dbSecret = Read-Host 'MySQL password' -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $dbSecret).Password
+
+docker info
+docker compose config --quiet
+docker compose up -d --build requirements-harness planner-harness bm-api
+docker compose ps
+```
+
+API 默认绑定主机 `127.0.0.1:8080`；两个 Harness 只在 Compose 内部网络提供 `8101`、`8102` 端口。前端仍单独使用上文的静态服务器。排查和停止当前项目服务：
+
+```powershell
+docker compose logs --tail 100 bm-api requirements-harness planner-harness
+docker compose stop
+```
+
+需要联调 Git 仓库时，在已配置数据库环境变量的同一终端中启动 Gitea：
+
+```powershell
+docker compose up -d gitea
+```
+
+Gitea 默认地址为 <http://127.0.0.1:3001/>，数据保存在 `gitea-data` 命名卷中。启动容器不会自动配置管理员令牌、Webhook 或 Git 凭据加密密钥；仍须完成后文的 Git 集成配置。`.env.example` 可作为本地配置参考，Compose 会读取项目根目录的 `.env`；不要覆盖已有配置或提交实际密钥。直接通过 Python、Maven 启动时，项目不会自动将 `.env` 导入进程环境。
+
+### 默认端口与检查
+
+| 服务 | 本地直接运行 | Compose 对主机暴露 |
+| --- | --- | --- |
+| 前端静态服务器 | `127.0.0.1:8000` | 未配置，需单独启动 |
+| Java API | `127.0.0.1:8080` | `127.0.0.1:8080`，可用 `API_PORT` 调整 |
+| 需求 Harness | `127.0.0.1:8101` | 不暴露 |
+| 规划 Harness | `127.0.0.1:8102` | 不暴露 |
+| MySQL | 按实际连接配置，通常为 `3306` | 未配置，使用已有实例 |
+| Gitea | 按实际部署配置 | `127.0.0.1:3001`，可用 `GITEA_LOCAL_PORT` 调整 |
+
+启动前确认端口归属，避免前端误连同一端口上的其他项目。Windows 可使用：
+
+```powershell
+Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
+  Where-Object LocalPort -in 8000,8080,8101,8102,3306,3001 |
+  Select-Object LocalAddress,LocalPort,OwningProcess
+```
+
+容器与本机运行环境相互独立；本机的 `python`、`java`、`mvn` 命令只有在选择直接运行方式时才决定相应服务使用的版本。具体前后端 API 地址规则见后文部署说明。
 
 ## 当前教学与编码基线
 
@@ -6,7 +102,7 @@
 
 Bug 经验按实验隔离：AI 只能起草案例；学生确认后提交，授权教师审核通过后才进入该实验的检索池。学生的本地未提交代码、DSH 对话和终端输出不会被自动收集。旧 DSH、在线编辑器、服务器工作区、终端和快照记录仅作为历史兼容数据，不作为新实验的编码入口。
 
-此基线正在实施中。Gitea 服务、后端 API、迁移脚本和前端提交页面尚需完成整合验收；在迁移及隔离 Gitea 端到端验证完成前，不要把新流程视为已部署或可用于线上课程。本轮不执行生产数据库迁移、不修改线上服务。
+此基线正在实施中。Gitea 服务、后端 API、迁移脚本和前端提交页面尚需完成整合验收；在迁移及隔离 Gitea 端到端验证完成前，不要把新流程视为已部署或可用于线上课程。生产数据库迁移与线上服务修改需要单独的部署流程。
 
 项目保留实验方向澄清、动态规划树状学习节点、课程发布、学生进度和教师评价。创建前先讨论实验方向，再填写周期与难度，最后预览并确认实验树；确认前不会写入正式实验，确认后由后端一次性创建阶段、节点、任务与连线。
 
@@ -30,7 +126,7 @@ Bug 经验按实验隔离：AI 只能起草案例；学生确认后提交，授�
 
 当前浏览器页面已包含真实认证、课程和实验发布入口：
 
-- 学生和教师账号通过平台账号流程创建，并通过 BCrypt 密码哈希认证
+- 学生和教师账号由教师或平台负责人员提供，并通过 BCrypt 密码哈希认证；静态页面没有离线账号或免认证入口
 - 服务端通过 HttpOnly 会话 Cookie 识别当前用户，前端不保存密码、Token 或角色选择
 - 教师可创建课程并获得邀请码；学生可使用邀请码加入课程
 - 教师选择自己的实验草稿发布到课程后，课程成员才能访问该实验
@@ -82,8 +178,12 @@ database/migrations/20261001_add_node_linked_workspace_snapshots.sql
 database/migrations/20261001_backfill_task_progress.sql
 database/migrations/20261001_fix_rejected_patch_timestamp_constraint.sql
 database/migrations/20261001_add_workspace_starting_state.sql
+database/migrations/20261003_add_terminal_command_idempotency.sql
+database/migrations/20261005_add_terminal_session_idempotency.sql
+database/migrations/20261019_add_desktop_local_workspace_binding.sql
 database/migrations/20261021_add_dsh_plugin_baseline.sql
 database/migrations/20261022_add_git_commit_acceptance.sql
+database/migrations/20261022_add_git_global_settings.sql
 database/migrations/20261023_teacher_role_personal_center_course_git.sql
 database/migrations/20261027_node_acceptance_criteria.sql
 database/migrations/20261027_rag_index_retry.sql
@@ -105,22 +205,57 @@ mysql --user=root --password --execute="SOURCE database/verify.sql"
 
 ## 本地运行 Harness 与后端
 
-要求 Java 17、Maven 3.9+ 和 Python 3.11+。首次安装 Python 依赖：
+以下为直接运行方式，不需要启动 Docker；Git 功能可连接另行部署的 Gitea。要求 Java 17、Maven 3.9+ 和 Python 3.11+，建议选择 Python 3.12 与 Harness 镜像保持一致。先检查命令实际指向的环境：
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r harnesses\requirements.txt
+java -version
+mvn -version
+py -0p
 ```
 
-在三个终端分别启动需求 Harness、规划 Harness 和 Java API。学生新编码流程不需要服务器工作区镜像；Docker Compose 中的 Gitea 服务只用于仓库功能联调：
+安装对应版本后创建项目虚拟环境。以下示例使用已安装并可由 `py` 找到的 Python 3.12；不要用默认 Python 3.10 代替 Harness 环境：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r harnesses\requirements\requirements.txt -r harnesses\planner\requirements.txt
+```
+
+如果镜像源找不到项目指定的依赖版本，可检查镜像同步情况，并使用官方源重新安装：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --index-url https://pypi.org/simple -r harnesses\requirements\requirements.txt -r harnesses\planner\requirements.txt
+```
+
+完成数据库初始化及验证后，在三个终端分别从项目根目录启动服务。终端一启动需求 Harness：
 
 ```powershell
 .\.venv\Scripts\python.exe -m harnesses.requirements.service
+```
+
+终端二启动规划 Harness：
+
+```powershell
 .\.venv\Scripts\python.exe -m harnesses.planner.service
+```
+
+终端三启动 Java API。本机直接运行默认连接 `127.0.0.1` 上的 MySQL，区别于容器使用的 `host.docker.internal`：
+
+```powershell
+$env:DB_URL = 'jdbc:mysql://127.0.0.1:3306/BM-sql?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai'
 $env:DB_USER = 'bm_app'
-$env:DB_PASSWORD = Read-Host 'MySQL password'
+$dbSecret = Read-Host 'MySQL password' -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $dbSecret).Password
 mvn -f backend/pom.xml spring-boot:run
 ```
+
+也可以构建并运行当前源码的 JAR，在已配置数据库环境变量且两个 Harness 正常运行的终端中执行：
+
+```powershell
+mvn -f backend/pom.xml -DskipTests package
+java -jar backend/target/bm-hs-api-0.1.0.jar
+```
+
+`-DskipTests` 仅用于构建产物，不表示测试已经通过。两个 Harness 的健康检查地址分别为 `http://127.0.0.1:8101/health` 和 `http://127.0.0.1:8102/health`，Java API 为 `http://127.0.0.1:8080/actuator/health`。数据库连接成功也不会自动创建可登录账号，需由平台负责人员另行提供账号。
 
 后端启动前必须通过环境变量提供数据库密码，不能把密码写入命令、日志或仓库。旧工作区 API 如需回归测试才配置 `WORKSPACE_ROOT`、`WORKSPACE_RUNTIME_IMAGE` 等参数；它们不是新 Git 提交流程的依赖。
 
@@ -156,7 +291,7 @@ location ^~ /api/ {
 
 `proxy_pass` 不带 URI 后缀，确保 `/api/...` 路径原样送到 Spring API。使用 HTTPS 时，后端环境需设置 `AUTH_SECURE_COOKIE=true`、`AUTH_COOKIE_SAME_SITE=Lax`，并将 `ALLOWED_ORIGIN` 配置为精确的站点 origin（例如 `https://教学系统域名`）。跨源 API 覆盖还要求后端允许精确前端 origin；`SameSite=Lax` Cookie 不应被设计为跨站认证方案。Nginx 规则、TLS 和生产环境变量都必须先检查现有服务器配置、取得维护授权后再应用。
 
-若站点部署在 `/bm-agent/` 子路径，页面默认请求 `/bm-agent/api/...`，Nginx 需要将外部挂载前缀映射到后端原有 `/api/...`，并单独提供静态入口。下面仅为路由示例，不能替换现有站点配置；发布包必须在静态别名目录内包含 `index.html`、`app.js`、`api-config.js` 和 `styles.css`：
+若站点部署在 `/bm-agent/` 子路径，页面默认请求 `/bm-agent/api/...`，Nginx 需要将外部挂载前缀映射到后端原有 `/api/...`，并单独提供静态入口。下面仅为路由示例，不能替换现有站点配置；发布包必须在静态别名目录内包含 `index.html`、`app.js`、`api-config.js`、`styles.css` 和 `assets/` 目录，保持相对路径以正确显示学习助手图像：
 
 ```nginx
 location = /bm-agent {
@@ -176,7 +311,7 @@ location ^~ /bm-agent/ {
 
 `/bm-agent/api/` 的 `proxy_pass` URI 后缀会将该外部前缀替换成后端 `/api/`；该映射与根路径部署示例不同，二者应按站点挂载方式择一配置。
 
-本次代码变更只提供配置逻辑和部署示例，未修改云服务器、Nginx、TLS 或生产环境变量；公网部署状态仍待真实环境验收。生产验收需通过真实 HTTPS 页面登录，确认登录响应的会话 Cookie 同时具有 `Secure`、`HttpOnly`、`SameSite=Lax`，随后 `/api/me` 成功恢复会话；浏览器网络请求目标应为当前站点的 `/api/...`，不得请求访问者设备的 loopback 地址。项目中实现了 Cookie 会话认证，但若尚未配置并验收 TLS 与反向代理，不应宣称公网部署已完成。
+上述配置为部署示例，公网部署状态仍待真实环境验收。生产验收需通过真实 HTTPS 页面登录，确认登录响应的会话 Cookie 同时具有 `Secure`、`HttpOnly`、`SameSite=Lax`，随后 `/api/me` 成功恢复会话；浏览器网络请求目标应为当前站点的 `/api/...`，不得请求访问者设备的 loopback 地址。项目中实现了 Cookie 会话认证，但若尚未配置并验收 TLS 与反向代理，不应宣称公网部署已完成。
 
 ## API 与验证
 
@@ -184,11 +319,11 @@ location ^~ /bm-agent/ {
 
 个人实验库通过 `GET /api/experiments/mine` 按 `creator_id` 返回当前用户未归档实验，按更新时间倒序；它不把仅通过课程发布获得访问权的实验复制进个人列表。学生创建 Git 运行实例时，其他学生仍需满足已发布课程及有效成员权限。个人实验分组、归档和删除暂未提供服务端持久化能力，因此界面不显示会造成已保存错觉的管理入口。
 
+当前 Git 运行实例使用 `POST /api/student/runs/{runId}/bugs` 保存学生确认的 Bug 案例；旧 `POST /api/runs/{runId}/bugs` 写入入口已禁用。教师使用 `GET /api/bugs?courseId={id}` 和 `POST /api/bugs/{id}/approve` 审核。审核通过后，后端通过 Embedding 服务将案例写入 Chroma；案例按实验隔离，并结合当前节点、技术栈和审核状态筛选，再由 MySQL 校验权限及归属。Embedding 或 Chroma 不可用时，相关功能会明确报告 RAG 不可用，不把示例案例作为真实检索结果。
+
 以下仍描述原服务器工作区的 guidance、补丁、深度诊断以及历史教师过程接口，保留用于旧运行记录兼容和回归，不属于新实验的编码/验收链路。新实验由本地 IDE、Gitea push 和固定 commit 的 AI 节点验收组成。
 
 学生工作区就绪后可调用 `POST /api/runs/{runId}/guidance` 请求普通代码指导。后端按运行实例权限读取实验、当前节点、索引文件和最近对话，再调用 DeepSeek OpenAI-compatible `/chat/completions`；上下文采用结构化 JSON，数据内容按不可信输入处理，并受 `GUIDANCE_MAX_CONTEXT_CHARS` 总字符预算限制（不等同于模型 Token 数），超限时优先保留学生问题并缩减代码/历史/RAG 内容。未配置模型时返回明确错误，不生成演示答案。RAG 是否可用由 Embedding 和 Chroma 的运行状态决定，未配置时返回 `ragAvailable=false`。
-
-Bug 案例使用 `POST /api/runs/{runId}/bugs` 保存，教师使用 `GET /api/bugs?courseId={id}` 和 `POST /api/bugs/{id}/approve` 审核。审核通过后，后端使用本地 `BAAI/bge-small-zh-v1.5` 的 OpenAI-compatible Embedding 服务写入 Chroma；Bug 案例保存可选的标准化技术栈，指导和深度诊断按课程、实验、当前节点、技术栈和审核状态检索，再通过 MySQL 权限与节点/技术栈兼容性进行二次校验；通用案例可被同技术栈复用。Embedding 或 Chroma 不可用时，指导会降级为无 RAG，并返回 `ragAvailable=false`。
 
 学生先通过 `GET /api/runs/{runId}/patches/{patchId}` 读取自己运行实例中的补丁详情，前端同时读取当前文件并展示“当前内容/建议内容”差异及哈希状态；只有点击确认后才调用 `POST /api/runs/{runId}/patches/{patchId}/apply`。服务端再次校验学生身份、补丁状态、文件路径和每个文件的当前哈希，再创建应用前快照；哈希不一致时拒绝应用，学生不能通过前端绕过确认直接修改补丁。
 
@@ -209,9 +344,18 @@ mvn -f backend/pom.xml test
 .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -m harnesses.mcp_smoke
 node --test tests/api-config.test.js
+node --test tests/acceptance-criteria-ui.test.js tests/teacher-evidence-ui.test.js tests/tree-node-numbering.test.js
 node --check app.js
 docker compose config --quiet
 ```
+
+`docker compose config --quiet` 需要先提供 `DB_PASSWORD`，但不会启动容器；`harnesses.mcp_smoke` 需要两个 Harness 已运行。执行前按自己的运行方式准备依赖，不能将未执行的检查记为通过。
+
+### 当前验证状态（2026-12-09）
+
+最近一次针对当前前端代码的检查中，`node --check app.js` 通过；上述四个 Node 测试文件共 40 项，34 项通过、6 项失败。失败集中在 `teacher-evidence-ui.test.js` 的教师运行摘要、时间线及重试相关用例，需继续排查；不能据此声明教师工作台已完成回归验收。
+
+完整 Java 构建、Python 依赖安装和本地后端启动尚未完成验证，数据库与 Gitea 端到端链路也未完成验收。静态页面能够访问只说明静态服务器正常，不表示登录、实验创建、Git 验收或 RAG 已可用。
 
 ## 前端课程发布验收
 
