@@ -56,6 +56,7 @@ public class BugService {
         return repository.findForExperimentForTeacher(user.id(), experimentId);
     }
 
+
     private void requireRole(AuthenticatedUser user, String role) {
         AuthContext.requireRole(user, role);
     }

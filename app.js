@@ -61,6 +61,31 @@ const confirmPatchButton = document.querySelector('#confirmPatchButton');
 const patchDialogMessage = document.querySelector('#patchDialogMessage');
 const patchDialogDescription = document.querySelector('#patchDialogDescription');
 const patchDiffList = document.querySelector('#patchDiffList');
+const ragView = document.querySelector('#ragView');
+const ragBackButton = document.querySelector('#ragBackButton');
+const ragRoleBadge = document.querySelector('#ragRoleBadge');
+const ragCaseList = document.querySelector('#ragCaseList');
+const ragCaseDetail = document.querySelector('#ragCaseDetail');
+const ragCaseCount = document.querySelector('#ragCaseCount');
+const ragStatusMessage = document.querySelector('#ragStatusMessage');
+const ragSearchInput = document.querySelector('#ragSearchInput');
+const ragStatusFilter = document.querySelector('#ragStatusFilter');
+const ragRefreshButton = document.querySelector('#ragRefreshButton');
+const ragCourseFilterWrap = document.querySelector('#ragCourseFilterWrap');
+const ragCourseFilter = document.querySelector('#ragCourseFilter');
+const ragCasesTab = document.querySelector('#ragCasesTab');
+const ragDemoTab = document.querySelector('#ragDemoTab');
+const ragCasesPanel = document.querySelector('#ragCasesPanel');
+const ragDemoPanel = document.querySelector('#ragDemoPanel');
+const ragDemoQuery = document.querySelector('#ragDemoQuery');
+const ragDemoRunButton = document.querySelector('#ragDemoRunButton');
+const ragDemoResults = document.querySelector('#ragDemoResults');
+const libraryRagButton = document.querySelector('#libraryRagButton');
+const studentKnowledgeButton = document.querySelector('#studentKnowledgeButton');
+const teacherKnowledgeButton = document.querySelector('#teacherKnowledgeButton');
+const personalCenterKnowledgeButton = document.querySelector('#personalCenterKnowledgeButton');
+const canvasKnowledgeButton = document.querySelector('#canvasKnowledgeButton');
+const editorKnowledgeButton = document.querySelector('#editorKnowledgeButton');
 const loginView = document.querySelector('#loginView');
 const loginForm = document.querySelector('#loginForm');
 const loginEmail = document.querySelector('#loginEmail');
@@ -329,6 +354,15 @@ function renderPublishedExperiment(item) {
   return row;
 }
 
+function displayStatus(value, labels, fallback = '状态未知') {
+  if (typeof value !== 'string' || !value.trim()) return fallback;
+  return labels[value.toLowerCase()] || value;
+}
+
+const RUN_STATUS_LABELS = { not_started: '未开始', created: '已创建', active: '进行中', in_progress: '进行中', running: '进行中', completed: '已完成', failed: '失败', error: '异常', paused: '已暂停', cancelled: '已取消', canceled: '已取消' };
+const STAGE_STATUS_LABELS = { pending: '待开始', not_started: '待开始', locked: '未解锁', active: '进行中', in_progress: '进行中', running: '进行中', completed: '已完成', failed: '未完成' };
+const WORKSPACE_STATUS_LABELS = { provisioning: '正在创建', starting: '正在启动', running: '运行中', stopped: '已停止', completed: '已结束', failed: '启动失败', error: '异常', terminated: '已关闭' };
+
 async function renderStudentDashboard() {
   const user = getCurrentUser();
   if (!user || user.role !== 'student') {
@@ -341,7 +375,7 @@ async function renderStudentDashboard() {
     && String(getCurrentUser()?.id) === userId
     && getCurrentUser()?.role === 'student';
   studentIdentity.textContent = `${user.name} · ${user.email}`;
-  if (studentLocalCodingState) studentLocalCodingState.textContent = '在本地 IDE 编码；push 到实验仓库后可选择节点进行 AI 验收。';
+  if (studentLocalCodingState) studentLocalCodingState.textContent = '在本地 IDE 编码；push 到实验仓库后可选择节点进行智能验收。';
   studentCourseCount.textContent = '加载中…';
   studentCourses.replaceChildren();
   try {
@@ -473,6 +507,21 @@ personalProfileForm.addEventListener('submit', async (event) => {
 });
 
 studentPersonalCenterButton.addEventListener('click', () => navigateTo({ type: 'personal-center' }));
+studentKnowledgeButton.addEventListener('click', () => navigateTo({ type: 'rag' }));
+teacherKnowledgeButton.addEventListener('click', () => navigateTo({ type: 'rag' }));
+personalCenterKnowledgeButton.addEventListener('click', () => navigateTo({ type: 'rag' }));
+libraryRagButton?.addEventListener('click', () => navigateTo({ type: 'rag' }));
+canvasKnowledgeButton?.addEventListener('click', () => navigateTo({ type: 'rag' }));
+editorKnowledgeButton?.addEventListener('click', () => navigateTo({ type: 'rag' }));
+ragBackButton.addEventListener('click', () => navigateTo({ type: getCurrentUser()?.role || 'login' }));
+document.querySelectorAll('[data-rag-back]').forEach((button) => button.addEventListener('click', () => navigateTo({ type: getCurrentUser()?.role || 'login' })));
+ragSearchInput.addEventListener('input', renderRagCases);
+ragStatusFilter.addEventListener('change', renderRagCases);
+ragRefreshButton.addEventListener('click', () => void loadRagCases());
+ragCourseFilter.addEventListener('change', () => void loadRagCases());
+ragCasesTab.addEventListener('click', () => switchRagTab(false));
+ragDemoTab.addEventListener('click', () => switchRagTab(true));
+ragDemoRunButton.addEventListener('click', playRagDemo);
 teacherPersonalCenterButton.addEventListener('click', () => navigateTo({ type: 'personal-center' }));
 libraryPersonalCenterButton.addEventListener('click', () => navigateTo({ type: 'personal-center' }));
 personalCenterBackButton.addEventListener('click', () => navigateTo({ type: getCurrentUser()?.role || 'login' }));
@@ -520,7 +569,7 @@ function createCourseRepositorySettings(course, dashboardEpoch, ownerId) {
   heading.textContent = '课程 Git 仓库';
   const note = document.createElement('p');
   note.className = 'course-repository-note';
-  note.textContent = '仅作为课程仓库信息；学生提交和 AI 验收仍使用各自独立的实验仓库。';
+  note.textContent = '仅作为课程仓库信息；学生提交和 智能验收仍使用各自独立的实验仓库。';
   const form = document.createElement('form');
   form.className = 'course-repository-form';
   form.noValidate = true;
@@ -734,7 +783,7 @@ async function loadTeacherStageEvidence(runId) {
       const title = document.createElement('strong');
       title.textContent = `${stage.stageName || '未分组阶段'} · ${stage.nodeName || '未命名节点'}`;
       const status = document.createElement('span');
-      status.textContent = stage.status === 'completed' ? `已完成 · ${formatTeacherDate(stage.completedAt)}` : stage.status || '未开始';
+      status.textContent = stage.status === 'completed' ? `已完成 · ${formatTeacherDate(stage.completedAt)}` : displayStatus(stage.status, STAGE_STATUS_LABELS, '未开始');
       row.append(title, status);
       if (stage.snapshotId) {
         const button = document.createElement('button');
@@ -798,7 +847,7 @@ async function loadTeacherDshExperiments() {
     if (requestEpoch !== teacherDshRequestEpoch || getCurrentUser()?.role !== 'teacher') return;
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = experiments.length ? '请选择实验' : '暂无 DSH 实验权限';
+    placeholder.textContent = experiments.length ? '请选择实验' : '暂无 代码实训 实验权限';
     teacherDshExperiment.append(placeholder);
     experiments.forEach((experiment) => {
       const option = document.createElement('option');
@@ -808,7 +857,7 @@ async function loadTeacherDshExperiments() {
     });
     setMessage(teacherDshMessage, experiments.length
       ? '学生只主动提交的快照对教师可见。'
-      : '目前没有已授权的 DSH 实验。');
+      : '目前没有已授权的 代码实训 实验。');
     if (experiments.length) {
       teacherDshExperiment.value = String(experiments[0].experimentId ?? experiments[0].id);
       void loadTeacherDshRuns(teacherDshExperiment.value);
@@ -817,9 +866,9 @@ async function loadTeacherDshExperiments() {
     if (requestEpoch !== teacherDshRequestEpoch) return;
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = 'DSH 记录暂不可用';
+    placeholder.textContent = '代码实训 记录暂不可用';
     teacherDshExperiment.append(placeholder);
-    setMessage(teacherDshMessage, error.message || 'DSH 学习记录加载失败。', true);
+    setMessage(teacherDshMessage, error.message || '代码实训 学习记录加载失败。', true);
   }
 }
 
@@ -860,7 +909,7 @@ async function loadTeacherDshRuns(experimentId) {
       const identity = document.createElement('strong');
       identity.textContent = run.studentName || run.studentEmail || `学生 ${run.studentId}`;
       const progress = document.createElement('small');
-      progress.textContent = `${run.completedNodes}/${run.totalNodes} 节点 · ${run.completedTasks}/${run.totalTasks} 任务 · ${run.status}`;
+      progress.textContent = `${run.completedNodes}/${run.totalNodes} 节点 · ${run.completedTasks}/${run.totalTasks} 任务 · ${displayStatus(run.status, RUN_STATUS_LABELS)}`;
       const button = document.createElement('button');
       button.className = 'secondary-action';
       button.type = 'button';
@@ -1000,7 +1049,7 @@ async function loadTeacherDshSubmissions(runId) {
       button.addEventListener('click', () => void loadTeacherDshSubmission(runId, submission.submissionId, requestEpoch));
       teacherDshSubmissions.append(button);
     });
-    teacherDshCode.textContent = '选择一个 commit 查看代码差异与逐节点 AI 验收证据。';
+    teacherDshCode.textContent = '选择一个 commit 查看代码差异与逐节点 智能验收证据。';
   } catch (error) {
     if (requestEpoch !== teacherDshSubmissionsRequestEpoch) return;
     teacherDshCode.textContent = error.message || '代码提交列表读取失败。';
@@ -1265,7 +1314,7 @@ async function loadTeacherBugCases(courseId) {
           : bug.vectorStatus === 'indexed' ? '已进入实验记忆池'
           : bug.vectorStatus === 'failed' ? '入库失败；自动重试次数有限，可手动重试'
             : '等待建立实验记忆索引';
-        vector.textContent = `RAG 状态：${vectorStatus}`;
+        vector.textContent = `知识索引状态：${vectorStatus}`;
         card.append(vector);
         if (bug.status === 'approved' && bug.vectorStatus === 'failed') {
           const retry = document.createElement('button');
@@ -1357,17 +1406,17 @@ async function loadTeacherRunSummary(runId, studentName, requestEpoch) {
           || (summary.review.feedback != null && typeof summary.review.feedback !== 'string')))) {
       throw new Error('学习概况数据格式无效，请重试。');
     }
-    teacherRunStatus.textContent = summary.runStatus || '未知状态';
+    teacherRunStatus.textContent = displayStatus(summary.runStatus, RUN_STATUS_LABELS);
     teacherRunSummary.textContent = `${summary.experimentName || '实验'} · 节点完成 ${summary.completedNodes}/${summary.totalNodes} · 任务完成 ${summary.completedTasks}/${summary.totalTasks}`;
     teacherRunMetrics.replaceChildren();
     if (summary.aiSummaryAvailable && summary.aiSummary) {
-      teacherAiSummary.textContent = `AI 过程摘要：${summary.aiSummary}`;
+      teacherAiSummary.textContent = `智能过程摘要：${summary.aiSummary}`;
       teacherAiSummary.hidden = false;
     } else {
       teacherAiSummary.textContent = '';
       teacherAiSummary.hidden = true;
     }
-    [[summary.completedNodes, '已完成节点'], [summary.completedTasks, '已完成任务'], [summary.commandCount, '终端命令'], [summary.messageCount, 'AI 对话'], [summary.bugCount, 'Bug 记录']].forEach(([value, label]) => {
+    [[summary.completedNodes, '已完成节点'], [summary.completedTasks, '已完成任务'], [summary.commandCount, '终端命令'], [summary.messageCount, '智能对话'], [summary.bugCount, 'Bug 记录']].forEach(([value, label]) => {
       const metric = document.createElement('div');
       metric.className = 'run-metric';
       const number = document.createElement('strong');
@@ -1510,7 +1559,7 @@ async function loadTeacherCourseDashboard(courseId) {
         ? `${completed}/${total} 节点 · ${completedTasks}/${totalTasks} 任务`
         : '未开始';
       const status = document.createElement('td');
-      status.textContent = student.runStatus || 'not_started';
+      status.textContent = displayStatus(student.runStatus, RUN_STATUS_LABELS, '未开始');
       const lastOpened = document.createElement('td');
       lastOpened.textContent = formatTeacherDate(student.lastOpenedAt);
       const action = document.createElement('td');
@@ -1642,12 +1691,226 @@ async function renderTeacherDashboard() {
   }
 }
 
+
+let ragCases = [];
+let ragLoadEpoch = 0;
+
+function clearRagPanels() {
+  ragCaseList.replaceChildren();
+  ragCaseDetail.innerHTML = '<div class="rag-detail-empty"><img src="assets/assistant-mascot.webp" alt="" /><strong>选择一个案例</strong><p>查看问题描述、解决方法和索引状态。</p></div>';
+  ragCaseCount.textContent = '0 个案例';
+}
+
+function ragReviewLabel(status) {
+  return ({ approved: '已审核', rejected: '未通过', pending: '待审核', pending_review: '待审核' })[status] || '审核状态未知';
+}
+
+function ragIndexLabel(status) {
+  if (status === 'indexed') return ['已建立索引', 'is-ready'];
+  if (status === 'failed') return ['索引失败', 'is-error'];
+  return ['等待建立索引', 'is-pending'];
+}
+
+function ragVisibleCases() {
+  const query = ragSearchInput.value.trim().toLocaleLowerCase();
+  const filter = ragStatusFilter.value;
+  return ragCases.filter((bug) => {
+    const [indexLabel] = ragIndexLabel(bug.vectorStatus);
+    if (filter === 'indexed' && bug.vectorStatus !== 'indexed') return false;
+    if (filter === 'failed' && bug.vectorStatus !== 'failed') return false;
+    if (filter === 'pending' && bug.vectorStatus !== 'pending' && bug.vectorStatus !== 'indexing') return false;
+    const haystack = [bug.title, bug.problem, bug.solution, bug.technologyStack, indexLabel]
+      .filter(Boolean).join(' ').toLocaleLowerCase();
+    return !query || haystack.includes(query);
+  });
+}
+
+function renderRagCaseDetail(bug) {
+  ragCaseDetail.replaceChildren();
+  const heading = document.createElement('h2');
+  heading.className = 'rag-detail-title';
+  heading.textContent = bug.title || '未命名案例';
+  const meta = document.createElement('div');
+  meta.className = 'rag-detail-meta';
+  const stack = bug.technologyStack || '通用技术案例';
+  const review = document.createElement('span');
+  review.textContent = ragReviewLabel(bug.status);
+  const [indexLabel, indexClass] = ragIndexLabel(bug.vectorStatus);
+  const index = document.createElement('span');
+  index.className = `rag-index-status ${indexClass}`;
+  index.textContent = indexLabel;
+  const technology = document.createElement('span');
+  technology.textContent = stack;
+  meta.append(review, index, technology);
+  ragCaseDetail.append(heading, meta);
+  const sections = [
+    ['问题现象', bug.problem || '暂无问题描述'],
+    ['解决方法', bug.solution || '暂无解决方法'],
+  ];
+  sections.forEach(([title, value]) => {
+    const section = document.createElement('section');
+    section.className = 'rag-detail-section';
+    const label = document.createElement('h3');
+    label.textContent = title;
+    const body = document.createElement('p');
+    body.textContent = value;
+    section.append(label, body);
+    ragCaseDetail.append(section);
+  });
+}
+
+function renderRagCases() {
+  const visible = ragVisibleCases();
+  ragCaseList.replaceChildren();
+  ragCaseCount.textContent = `共 ${visible.length} 个案例`;
+  if (!visible.length) {
+    const empty = document.createElement('p');
+    empty.className = 'rag-empty-state';
+    empty.textContent = ragCases.length ? '没有符合条件的案例，请调整搜索内容或筛选状态。' : '当前没有可查看的知识案例。';
+    ragCaseList.append(empty);
+    return;
+  }
+  visible.forEach((bug, index) => {
+    const card = document.createElement('button');
+    card.className = `rag-case-card${index === 0 ? ' is-selected' : ''}`;
+    card.type = 'button';
+    const head = document.createElement('div');
+    head.className = 'rag-case-card-head';
+    const title = document.createElement('strong');
+    title.textContent = bug.title || '未命名案例';
+    const [indexLabel, indexClass] = ragIndexLabel(bug.vectorStatus);
+    const state = document.createElement('span');
+    state.className = `rag-index-status ${indexClass}`;
+    state.textContent = indexLabel;
+    head.append(title, state);
+    const summary = document.createElement('p');
+    summary.textContent = bug.problem || '暂无问题描述。';
+    const tags = document.createElement('div');
+    tags.className = 'rag-tags';
+    [bug.technologyStack || '通用案例', ragReviewLabel(bug.status)].forEach((value) => {
+      const tag = document.createElement('span');
+      tag.className = 'rag-tag';
+      tag.textContent = value;
+      tags.append(tag);
+    });
+    card.append(head, summary, tags);
+    card.addEventListener('click', () => {
+      ragCaseList.querySelectorAll('.rag-case-card').forEach((item) => item.classList.remove('is-selected'));
+      card.classList.add('is-selected');
+      renderRagCaseDetail(bug);
+    });
+    ragCaseList.append(card);
+  });
+  renderRagCaseDetail(visible[0]);
+}
+
+async function loadRagCases() {
+  const requestEpoch = ++ragLoadEpoch;
+  const user = getCurrentUser();
+  if (!user || !['student', 'teacher'].includes(user.role)) return;
+  ragStatusMessage.textContent = '';
+  ragStatusMessage.classList.remove('is-error');
+  ragCaseCount.textContent = '正在读取案例…';
+  ragCaseList.replaceChildren();
+  try {
+    let path = '/bugs';
+    if (user.role === 'teacher') {
+      ragRoleBadge.textContent = '教师视角';
+      ragCourseFilterWrap.hidden = false;
+      const selected = ragCourseFilter.value;
+      const courses = await apiRequest('/courses', { method: 'GET' });
+      if (requestEpoch !== ragLoadEpoch) return;
+      const courseList = Array.isArray(courses) ? courses : [];
+      const currentValue = selected || ragCourseFilter.value;
+      ragCourseFilter.replaceChildren();
+      courseList.forEach((course) => {
+        const option = document.createElement('option');
+        option.value = String(course.id ?? course.courseId ?? '');
+        option.textContent = course.name || course.title || `课程 ${option.value}`;
+        ragCourseFilter.append(option);
+      });
+      if (currentValue && [...ragCourseFilter.options].some((option) => option.value === currentValue)) {
+        ragCourseFilter.value = currentValue;
+      }
+      const courseId = ragCourseFilter.value;
+      if (!courseId) {
+        ragCases = [];
+        clearRagPanels();
+        ragCaseCount.textContent = courseList.length ? '请选择课程查看案例' : '当前没有可管理的课程';
+        return;
+      }
+      path = `/bugs?courseId=${encodeURIComponent(courseId)}`;
+    } else {
+      ragRoleBadge.textContent = '学生视角';
+      ragCourseFilterWrap.hidden = true;
+    }
+    const cases = await apiRequest(path, { method: 'GET' });
+    if (requestEpoch !== ragLoadEpoch) return;
+    ragCases = Array.isArray(cases) ? cases : [];
+    renderRagCases();
+  } catch (error) {
+    if (requestEpoch !== ragLoadEpoch) return;
+    ragCases = [];
+    clearRagPanels();
+    ragStatusMessage.classList.add('is-error');
+    ragStatusMessage.textContent = error.message || '知识案例读取失败，请稍后重试。';
+    ragCaseCount.textContent = '读取失败';
+  }
+}
+
+function switchRagTab(showDemo) {
+  ragCasesPanel.hidden = showDemo;
+  ragDemoPanel.hidden = !showDemo;
+  ragCasesTab.classList.toggle('is-active', !showDemo);
+  ragDemoTab.classList.toggle('is-active', showDemo);
+  ragCasesTab.setAttribute('aria-selected', String(!showDemo));
+  ragDemoTab.setAttribute('aria-selected', String(showDemo));
+}
+
+function playRagDemo() {
+  const query = ragDemoQuery.value.trim().toLocaleLowerCase();
+  ragDemoResults.replaceChildren();
+  const note = document.createElement('p');
+  note.className = 'rag-demo-note';
+  note.textContent = '本地关键词筛选示意，不是向量检索结果。';
+  ragDemoResults.append(note);
+  if (!query) {
+    const empty = document.createElement('p');
+    empty.className = 'rag-empty-state';
+    empty.textContent = '请输入一段示例问题。';
+    ragDemoResults.append(empty);
+    return;
+  }
+  const keywords = query.split(/[\s，。？?、：:]+/).filter((word) => word.length > 1);
+  const results = ragCases.filter((bug) => {
+    const content = [bug.title, bug.problem, bug.solution, bug.technologyStack].filter(Boolean).join(' ').toLocaleLowerCase();
+    return keywords.some((word) => content.includes(word));
+  }).slice(0, 3);
+  if (!results.length) {
+    const empty = document.createElement('p');
+    empty.className = 'rag-empty-state';
+    empty.textContent = ragCases.length ? '当前案例中没有找到文字相符项。' : '当前账号暂无可用于演示的案例。';
+    ragDemoResults.append(empty);
+    return;
+  }
+  results.forEach((bug) => {
+    const row = document.createElement('article');
+    row.className = 'rag-demo-result';
+    const title = document.createElement('strong');
+    title.textContent = bug.title || '未命名案例';
+    const body = document.createElement('p');
+    body.textContent = bug.problem || bug.solution || '暂无案例摘要。';
+    row.append(title, body);
+    ragDemoResults.append(row);
+  });
+}
+
 function hideProtectedViews() {
   if (gitCredentials) {
-    gitCredentials.textContent = '凭据只在你点击获取后显示；不要把它提交到代码或截图中。';
+    gitCredentials.textContent = '凭据只在点击获取后显示，不要提交到代码或截图中。';
     showGitCredentials.textContent = '获取本实验 Git 凭据';
   }
-  [libraryView, canvasView, editorView].forEach((view) => view.classList.add('auth-hidden'));
+  [libraryView, canvasView, editorView, ragView].forEach((view) => view.classList.add('auth-hidden'));
   canvasView.classList.add('is-hidden');
   editorView.classList.remove('is-visible');
   editorView.classList.remove('git-submission-mode');
@@ -1670,7 +1933,7 @@ function setRouteStatus(message = '', isError = false) {
 function parseHashRoute(hash = window.location.hash) {
   const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
   if (!path) return { type: 'default' };
-  if (['login', 'student', 'teacher', 'personal-center', 'library'].includes(path)) return { type: path };
+  if (['login', 'student', 'teacher', 'personal-center', 'library', 'rag'].includes(path)) return { type: path };
   const canvasMatch = path.match(/^experiments\/([^/]+)\/canvas$/);
   if (canvasMatch && /^[a-zA-Z0-9_-]+$/.test(canvasMatch[1])) {
     return { type: 'canvas', experimentId: decodeURIComponent(canvasMatch[1]) };
@@ -2037,7 +2300,7 @@ function clearCachedTerminalSessions() {
 }
 
 function persistPendingRoute(route) {
-  if (!['student', 'teacher', 'personal-center', 'library', 'canvas', 'editor'].includes(route?.type)) return;
+  if (!['student', 'teacher', 'personal-center', 'library', 'canvas', 'editor', 'rag'].includes(route?.type)) return;
   const serialized = routeHash(route);
   const parsed = parseHashRoute(serialized);
   if (!parsed || parsed.type !== route.type) return;
@@ -2048,7 +2311,7 @@ function readPendingRoute() {
   const serialized = readSessionValue(STORAGE_KEYS.pendingRoute);
   if (!serialized) return null;
   const route = parseHashRoute(serialized);
-  if (!['student', 'teacher', 'personal-center', 'library', 'canvas', 'editor'].includes(route.type)) {
+  if (!['student', 'teacher', 'personal-center', 'library', 'canvas', 'editor', 'rag'].includes(route.type)) {
     removeSessionValue(STORAGE_KEYS.pendingRoute);
     return null;
   }
@@ -2084,12 +2347,12 @@ function renderSimpleRoute(route) {
     loginView.classList.add('is-visible');
     return;
   }
-  if (route === 'student' && user.role === 'student') {
+  if (route === 'student' && user?.role === 'student') {
     studentView.classList.add('is-visible');
     renderStudentDashboard();
     return;
   }
-  if (route === 'teacher' && user.role === 'teacher') {
+  if (route === 'teacher' && user?.role === 'teacher') {
     teacherView.classList.add('is-visible');
     renderTeacherDashboard();
     return;
@@ -2103,8 +2366,11 @@ function renderSimpleRoute(route) {
   if (route === 'library') {
     libraryView.classList.remove('auth-hidden');
     libraryView.style.display = 'block';
-    libraryAccountLabel.textContent = `${user.name} · 实验库`;
+    libraryAccountLabel.textContent = `${user.name} · 实验空间`;
     return;
+  }
+  if (route === 'rag' && ['student', 'teacher'].includes(user?.role)) {
+    ragView.classList.remove('auth-hidden');
   }
 }
 
@@ -2142,6 +2408,10 @@ async function resolveCurrentRoute() {
   }
   const requiredRole = route.type === 'teacher' ? 'teacher'
     : ['student', 'canvas', 'editor'].includes(route.type) ? 'student' : null;
+  if (route.type === 'rag' && !['student', 'teacher'].includes(user.role)) {
+    redirectToRoleHome('当前账号无权访问知识检索页面。');
+    return;
+  }
   if (requiredRole && user.role !== requiredRole) {
     redirectToRoleHome('当前账号无权访问此页面，已返回本角色工作台。');
     return;
@@ -2160,6 +2430,12 @@ async function resolveCurrentRoute() {
   }
   if (route.type === 'personal-center') {
     renderSimpleRoute(route.type);
+    return;
+  }
+  if (route.type === 'rag') {
+    renderSimpleRoute(route.type);
+    await loadRagCases();
+    if (epoch === routeResolutionEpoch) setRouteStatus('');
     return;
   }
 
@@ -2455,6 +2731,14 @@ function renderTreeEdges() {
   });
 }
 
+function getTreeNodeVisualType(node, index) {
+  if (index === 0 || !node.parentKey) return 'input';
+  const content = `${node.title || ''} ${node.description || ''}`.toLowerCase();
+  if (/(复盘|总结|验收|评审|回顾|说明|展示|演示|报告|总结)/.test(content)) return 'response';
+  if (/(实现|编写|配置|安装|运行|测试|部署|创建|构建|连接|提交|调试|代码|接口|数据库)/.test(content)) return 'tool';
+  return 'plan';
+}
+
 function renderExperimentTree(nodes) {
   document.querySelectorAll('.bubble.tree-node:not(#bubble)').forEach((node) => node.remove());
   treeEdgeLayer?.remove();
@@ -2475,6 +2759,9 @@ function renderExperimentTree(nodes) {
     const element = index === 0 ? bubble : bubble.cloneNode(true);
     element.id = index === 0 ? 'bubble' : '';
     element.classList.add('tree-node');
+    element.dataset.nodeType = getTreeNodeVisualType(node, index);
+    const typeIcon = element.querySelector('.bubble-type-mark use');
+    if (typeIcon) typeIcon.setAttribute('href', `#node-icon-${element.dataset.nodeType}`);
     element.dataset.treeNodeKey = node.key;
     element.querySelector('.bubble-sequence').textContent = nodeNumbers.get(node.key) || node.key;
     element.querySelector('h1').textContent = node.title;
@@ -2588,7 +2875,7 @@ async function connectWorkspace(run, { createTerminalSession = false, epoch = nu
   }
   const isCurrentRoute = () => epoch === null || epoch === routeResolutionEpoch;
   if (!isCurrentRoute()) return false;
-  workspaceStatus.textContent = run.workspaceStatus === 'running' ? '正在读取工作区…' : `工作区：${run.workspaceStatus}`;
+  workspaceStatus.textContent = run.workspaceStatus === 'running' ? '正在读取工作区…' : `工作区：${displayStatus(run.workspaceStatus, WORKSPACE_STATUS_LABELS)}`;
   if (run.workspaceStatus !== 'running') {
     if (['provisioning', 'starting'].includes(run.workspaceStatus)) {
       throw new Error('工作区正在启动，请稍等片刻后再次进入。');
@@ -2906,7 +3193,7 @@ function renderGitReviewNodes() {
       const description = document.createElement('small');
       const tasks = Array.isArray(node.tasks) ? node.tasks : [];
       description.textContent = tasks.map((task) => task.title).filter(Boolean).slice(0, 3).join('；')
-        || node.description || '按实验目标提交代码，由 AI 检查该节点。';
+        || node.description || '按实验目标提交代码，由 智能检查该节点。';
       text.append(title, description);
       label.append(checkbox, text);
       checkbox.addEventListener('change', updateGitSubmitButton);
@@ -2947,7 +3234,7 @@ async function markGitNodeCompleted(node, button) {
     activeRunProgress = progress;
     button.textContent = '已完成';
     button.setAttribute('aria-label', `${node.title || '节点'}：已完成`);
-    setMessage(gitSubmissionMessage, '已记录你的自我确认；这不代表 AI 验收或教师评分。');
+    setMessage(gitSubmissionMessage, '已记录你的自我确认；这不代表 智能验收或教师评分。');
     if (selectedTreeNode) renderSelectedNodeTasks();
   } catch (error) {
     if (!isRunContextCurrent(runId, epoch)) return;
@@ -3152,7 +3439,7 @@ async function submitGitCommitForReview(event) {
     if (epoch !== routeResolutionEpoch || String(activeRun?.runId) !== runId) return;
     gitCommitSha.value = '';
     gitSubmissionDescription.value = '';
-    setMessage(gitSubmissionMessage, '提交已登记。AI 正在按所选节点检查这个 commit；你可以继续编码或提交新版本。');
+    setMessage(gitSubmissionMessage, '提交已登记。智能助手正在按所选节点检查这个 commit；你可以继续编码或提交新版本。');
     await loadGitSubmissions(runId, epoch);
   } catch (error) {
     if (epoch === routeResolutionEpoch && String(activeRun?.runId) === runId) {
@@ -3855,12 +4142,22 @@ backToCanvas.addEventListener('click', () => {
 function appendChatMessage(kind, label, text) {
   const message = document.createElement('div');
   message.className = `chat-message ${kind === 'user' ? 'user-message' : kind === 'soften' ? 'soften-message' : 'agent-message'}`;
+  if (kind !== 'user') {
+    const avatar = document.createElement('img');
+    avatar.className = 'message-avatar';
+    avatar.src = 'assets/assistant-mascot.webp';
+    avatar.alt = '';
+    message.append(avatar);
+  }
+  const content = document.createElement('div');
+  content.className = 'message-content';
   const messageLabel = document.createElement('div');
   messageLabel.className = 'message-label';
   messageLabel.textContent = label;
   const messageText = document.createElement('p');
   messageText.textContent = text;
-  message.append(messageLabel, messageText);
+  content.append(messageLabel, messageText);
+  message.append(content);
   chatMessages.appendChild(message);
   chatMessages.scrollTop = chatMessages.scrollHeight;
 }
@@ -3910,7 +4207,7 @@ async function requestGuidance(question, draftToRestore = null) {
       });
       if (!isRunContextCurrent(runId, epoch)) return;
       appendChatMessage('agent', '导师', localResult.answer || '模型未返回有效指导。');
-      appendChatMessage('agent', '系统', '本次由本机助手调用 DeepSeek，未使用课程 RAG。');
+      appendChatMessage('agent', '系统', '本次由本机助手调用 DeepSeek，未使用课程知识检索。');
       return;
     }
     const result = await apiRequest(`/runs/${runId}/guidance`, {
@@ -3927,11 +4224,11 @@ async function requestGuidance(question, draftToRestore = null) {
         const solution = reference.solution || '未提供解决方法';
         return `案例：${title}\n问题：${problem}\n解决：${solution}`;
       }).join('\n\n');
-      appendChatMessage('agent', 'RAG 历史案例', references);
+      appendChatMessage('agent', '知识案例库', references);
     }
     appendChatMessage('agent', '系统', result.ragAvailable
       ? '本次指导已参考课程历史 Bug 案例。'
-      : '本次指导未使用 RAG，历史案例服务暂不可用。');
+      : '本次指导未使用知识检索，历史案例服务暂不可用。');
   } catch (error) {
     if (!isRunContextCurrent(runId, epoch)) return;
     appendChatMessage('agent', '系统', error.message || '代码指导暂时不可用，请稍后重试。');
@@ -4496,7 +4793,7 @@ async function apiRequest(path, options = {}) {
       abortError.name = 'AbortError';
       throw abortError;
     }
-    if (error.name === 'AbortError') throw new Error('请求超时，请检查后端和 Harness 状态后重试。');
+    if (error.name === 'AbortError') throw new Error('请求超时，请检查后端和 学习助手 状态后重试。');
     if (error instanceof TypeError && error.message === 'Failed to fetch') {
       throw new Error('无法连接服务器，请检查后端服务是否已启动。');
     }
@@ -4590,11 +4887,20 @@ function appendCreationMessage(role, text) {
   message.className = `direction-message ${role === 'user' ? 'is-user' : role === 'error' ? 'is-error' : role === 'system' ? 'is-system' : 'is-agent'}`;
   const avatar = document.createElement('span');
   avatar.className = 'direction-message-avatar';
-  avatar.textContent = role === 'user' ? '我' : role === 'error' ? '!' : role === 'system' ? '·' : 'H';
+  if (role === 'user') {
+    avatar.textContent = '你';
+  } else if (role === 'assistant') {
+    const image = document.createElement('img');
+    image.src = 'assets/assistant-mascot.webp';
+    image.alt = '';
+    avatar.append(image);
+  } else {
+    avatar.textContent = role === 'error' ? '!' : '进';
+  }
   const content = document.createElement('div');
   content.className = 'direction-message-content';
   const label = document.createElement('strong');
-  label.textContent = role === 'user' ? '你' : role === 'error' ? '连接提示' : role === 'system' ? '进度' : 'Harness';
+  label.textContent = role === 'user' ? '你' : role === 'error' ? '连接提示' : role === 'system' ? '进度' : '学习助手';
   const body = document.createElement('p');
   body.textContent = text;
   content.append(label, body);
@@ -4608,24 +4914,27 @@ function showCreationMessage(text, isError = false) {
   appendCreationMessage(isError ? 'error' : 'assistant', text);
 }
 
-function setCreateLoading(active, text = 'Harness 正在处理中…') {
+function setCreateLoading(active, text = '学习助手 正在处理中…') {
   createLoading.hidden = !active;
   createLoading.setAttribute('aria-hidden', String(!active));
   createDialog.setAttribute('aria-busy', String(active));
   if (active) createLoadingText.textContent = text;
 }
 
-function appendCreationPending(text = '正在等待 Harness 回复') {
+function appendCreationPending(text = '正在等待学习助手回复') {
   const pending = document.createElement('div');
   pending.className = 'direction-message is-agent is-pending';
   pending.setAttribute('role', 'status');
   const avatar = document.createElement('span');
   avatar.className = 'direction-message-avatar';
-  avatar.textContent = 'H';
+  const image = document.createElement('img');
+  image.src = 'assets/assistant-mascot.webp';
+  image.alt = '';
+  avatar.append(image);
   const content = document.createElement('div');
   content.className = 'direction-message-content';
   const label = document.createElement('strong');
-  label.textContent = 'Harness';
+  label.textContent = '学习助手';
   const body = document.createElement('p');
   body.className = 'direction-pending-copy';
   body.textContent = text;
@@ -4671,7 +4980,7 @@ async function sendCreationDirection(message, existingBubble = null) {
       method: 'POST', body: JSON.stringify({ message }),
     });
     if (ownerId !== getCurrentUser()?.id || creationSessionId !== sessionId) return;
-    if (typeof envelope.assistantMessage !== 'string') throw new Error('Harness 未返回可显示的回复，请重试。');
+    if (typeof envelope.assistantMessage !== 'string') throw new Error('学习助手 未返回可显示的回复，请重试。');
     pending.remove();
     if (creationPendingMessage === pending) creationPendingMessage = null;
     showCreationMessage(envelope.assistantMessage);
@@ -4683,7 +4992,7 @@ async function sendCreationDirection(message, existingBubble = null) {
     directionDetailReview.textContent = directionDetail.textContent;
     directionReview.hidden = !directionReady;
     learningGoal.placeholder = directionReady
-      ? '如需修正或补充方向，可以继续告诉 Harness…'
+      ? '如需修正或补充方向，可以继续告诉 学习助手…'
       : envelope.nextQuestion?.text || '请继续补充…';
   } catch (error) {
     pending.remove();
@@ -4827,13 +5136,13 @@ async function openCreateDialog() {
   appendCreationMessage('system', '实验规划对话已开始。请描述你想学习的内容或希望完成的成果。');
   updateDurationPreview();
   directionTitle.textContent = '等待第一段对话';
-  directionDetail.textContent = '完成方向描述后，这里会显示 Harness 记录的事实。';
+  directionDetail.textContent = '完成方向描述后，这里会显示 学习助手 记录的事实。';
   updateCreateStep();
   createDialog.classList.add('is-open');
   learningGoal.placeholder = defaultLearningGoalPlaceholder;
   createBusy = true;
   updateCreateStep();
-  setCreateLoading(true, '正在建立独立的 Harness 会话…');
+  setCreateLoading(true, '正在建立独立的 学习助手 会话…');
   try {
     const session = await createApiRequest('/experiment-creation/sessions', { method: 'POST', body: '{}' });
     if (epoch !== createDialogEpoch || creationSessionOwnerId !== getCurrentUser()?.id) return;
@@ -4880,7 +5189,7 @@ function updateCreateStep() {
   const label = createPlanReady
     ? '确认并创建实验'
     : createStep === 1
-      ? directionReady && !hasDirectionCorrection ? '确认方向并继续' : directionReady ? '补充方向' : '发送给 Harness'
+      ? directionReady && !hasDirectionCorrection ? '确认方向并继续' : directionReady ? '补充方向' : '发送给 学习助手'
       : createStep === 2 ? '保存周期并继续' : '生成实验方案';
   createStepButton.innerHTML = `${label} <span>→</span>`;
   createStepButton.disabled = createBusy;
@@ -4998,7 +5307,7 @@ createStepButton.addEventListener('click', async () => {
       return;
     }
 
-    setCreateLoading(true, 'Harness 正在生成树状实验方案，请稍候…');
+    setCreateLoading(true, '学习助手 正在生成树状实验方案，请稍候…');
     appendCreationMessage('system', `方案生成设置：周期 ${selectedDuration}，难度 ${selectedDifficulty}。`);
     await saveCreationConfiguration();
     const plan = await createApiRequest(`/experiment-creation/sessions/${creationSessionId}/plan`, {

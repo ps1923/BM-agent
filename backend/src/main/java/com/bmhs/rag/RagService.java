@@ -161,6 +161,7 @@ public class RagService {
         }
     }
 
+
     private String nullToEmpty(String value) {
         return value == null ? "" : value;
     }

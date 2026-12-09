@@ -126,6 +126,7 @@ public class BugRepository {
         return rows.get(0);
     }
 
+
     public List<RagModels.BugCaseView> findForExperimentForTeacher(long teacherId, long experimentId) {
         assertTeacherCanReviewExperiment(teacherId, experimentId, null);
         return jdbc.query("""

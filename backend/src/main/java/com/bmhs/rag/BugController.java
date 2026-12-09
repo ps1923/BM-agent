@@ -43,6 +43,7 @@ public class BugController {
         return ResponseEntity.ok(service.listForExperiment(user, experimentId));
     }
 
+
     @PostMapping("/bugs/{bugCaseId:\\d+}/approve")
     public ResponseEntity<RagModels.BugCaseView> review(@PathVariable long bugCaseId, AuthenticatedUser user,
                                                          @Valid @RequestBody RagModels.BugReviewRequest request) {
