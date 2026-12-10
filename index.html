@@ -3,15 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>学习实验 · 软件实验平台</title>
-    <link rel="stylesheet" href="styles.css?v=36" />
+    <title>明序 · 软件实验平台</title>
+    <link rel="stylesheet" href="styles.css?v=38" />
   </head>
   <body>
     <div id="routeStatus" class="route-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <svg class="icon-sprite" aria-hidden="true"><symbol id="node-icon-input" viewBox="0 0 32 32"><path d="M8 25V8a8 8 0 0 1 16 0v17M12 25V9a4 4 0 0 1 8 0v16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="node-icon-plan" viewBox="0 0 32 32"><path d="M7 8h8v6H7zM19 18h7v6h-7zM6 23h7v5H6zM15 11h4v10M15 23h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="11" cy="11" r="1.3" fill="currentColor"/><circle cx="22.5" cy="21" r="1.2" fill="currentColor"/></symbol><symbol id="node-icon-tool" viewBox="0 0 32 32"><path d="m16 4 10 6v12l-10 6-10-6V10l10-6Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m11 13 10 6M21 13l-10 6M16 7v18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="node-icon-response" viewBox="0 0 32 32"><path d="M6 9h20v13H15l-5 5v-5H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11 14h10M11 18h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol></svg>
+    <div id="appShell" class="app-shell">
+      <header class="global-topbar">
+        <a class="global-brand" href="#" aria-label="学习实验平台"><span class="global-brand-mark"><i></i><i></i></span></a>
+        <label class="global-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2"/><path d="m12.5 12.5 4 4"/></svg><input id="globalSearchInput" type="search" placeholder="搜索课程、实验、代码或文档" /><kbd>⌘K</kbd></label>
+        <div class="global-actions"><button id="globalNoticeButton" class="global-icon-button" type="button" aria-label="消息通知"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button><button id="globalHelpButton" class="global-icon-button" type="button" aria-label="帮助"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.7 1.2c-.9 1.1-2.3 1.3-2.3 3M12 17.4h.01"/></svg></button><span class="global-divider"></span><div class="global-profile-wrap"><button id="globalProfileButton" class="global-profile" type="button" aria-expanded="false"><img src="assets/assistant-mascot.webp" alt="" /><span><strong id="globalUserName">小智</strong><small id="globalRoleBadge">访客</small></span><svg class="global-chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button><div id="globalProfileMenu" class="global-profile-menu" hidden><button id="globalPersonalCenterButton" type="button">个人中心</button><button id="globalLogoutButton" type="button">退出登录</button></div></div></div>
+      </header>
+      <aside class="global-sidebar" aria-label="主导航">
+        <nav class="global-nav">
+          <button class="global-nav-item is-active" type="button" data-shell-route="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>工作台</span></button>
+          <button class="global-nav-item" type="button" data-shell-route="courses"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M12 9h5M12 13h5"/></svg><span>我的课程</span></button>
+          <button class="global-nav-item" type="button" data-shell-route="experiments"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-6 10a1.4 1.4 0 0 0 1.2 2h13.6a1.4 1.4 0 0 0 1.2-2L14 9V3M8 15h8"/></svg><span>实验中心</span></button>
+          <button class="global-nav-item" type="button" data-shell-route="code"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg><span>代码仓库</span></button>
+          <button class="global-nav-item" type="button" data-shell-route="resources"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5zM4 5.5v12M8 7h8M8 11h8M8 15h5"/></svg><span>学习资源</span></button>
+          <button class="global-nav-item" type="button" data-shell-route="practice"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 15h8"/></svg><span>练习与测评</span></button>
+        </nav>
+        <div class="global-nav-secondary"><button class="global-nav-item" type="button" id="globalNoticeNav"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>消息通知</span><i></i></button><button class="global-nav-item" type="button" id="globalSettingsNav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.6-1.1h-.3l-2.9-1.7.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.4l.2-.1a1.7 1.7 0 0 0 1.1-1.6v-.3l1.7-2.9.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.4l.1.2a1.7 1.7 0 0 0 1.6 1.1h.3l2.9 1.7-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2v3.4z"/></svg><span>设置</span></button></div>
+        <div class="global-sidebar-footer"><img src="assets/assistant-mascot.webp" alt=""/><span>学习助手 · 在线</span><i></i></div>
+      </aside>
+      <div class="app-page-stage">
     <main id="loginView" class="route-view auth-screen" aria-labelledby="loginTitle">
+        <section class="auth-hero"><div class="auth-hero-brand"><span class="global-brand-mark"><i></i><i></i></span><div><strong>明序软件实验平台</strong><small>面向教学与实践的高品质软件学习平台</small></div></div><div class="auth-hero-copy"><h1>让每一次练习，<br/><span>都成为清晰的进步。</span></h1><p>课程学习 · 实验实践 · 代码进阶</p><div class="auth-feature-pills"><span>课程学习</span><span>实验实践</span><span>代码进阶</span></div></div><svg class="auth-hero-art" viewBox="0 0 620 380" aria-hidden="true"><defs><linearGradient id="artStroke" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b8ff"/><stop offset="1" stop-color="#c6c9ff"/></linearGradient><linearGradient id="artGlass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".94"/><stop offset="1" stop-color="#dce8ff" stop-opacity=".72"/></linearGradient></defs><g fill="none" stroke="url(#artStroke)" stroke-width="2"><path d="M68 278 185 210l128 72-117 70z"/><path d="m312 282 115-69 126 70-117 71z"/><path d="m142 208 118-72 134 76"/><path d="M185 280v-84l126-74v160"/><path d="M311 122 434 194v98"/><path d="M70 279v30l126 72 117-68"/><path d="M167 265v-57l108-63v93"/><path d="M186 208v-25l83-47v27"/></g><g fill="url(#artGlass)" stroke="url(#artStroke)" stroke-width="2"><path d="m181 181 85-50 2 101-85 51z"/><path d="m153 285 61-35v57l-61 35z"/><path d="m420 284 65-38v44l-65 38z"/><path d="m424 249 61-35v13l-61 35z"/><path d="m139 279 50-29 26 15-50 29z"/></g><g fill="#72c9ff"><circle cx="185" cy="182" r="5"/><circle cx="434" cy="194" r="5"/><circle cx="312" cy="282" r="5"/><circle cx="69" cy="278" r="5"/><circle cx="484" cy="246" r="5"/></g><g fill="#6b7df1"><path d="m190 202 12-7-12 22 18-10-24 30 8-22-14 8z"/><path d="m487 161 8-4-7 14 13-8-17 22 5-16-10 6z"/></g></svg></section>
       <section class="auth-card">
-        <div class="auth-brand"><span class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.2 9.1 4l5.2 3.2L9.1 10.4 4 7.2Zm5.8 4.1 5.1-3.2 5.1 3.2-5.1 3.2-5.1-3.2ZM4 16l5.1-3.2 5.2 3.2L9.1 19.2 4 16Z"/></svg></span><div><strong>学习实验</strong><small>软件工程 · 项目实践</small></div></div>
+        <div class="auth-brand" hidden><span class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.2 9.1 4l5.2 3.2L9.1 10.4 4 7.2Zm5.8 4.1 5.1-3.2 5.1 3.2-5.1 3.2-5.1-3.2ZM4 16l5.1-3.2 5.2 3.2L9.1 19.2 4 16Z"/></svg></span><div><strong>学习实验</strong><small>软件工程 · 项目实践</small></div></div>
         <div class="auth-copy"><p class="auth-eyebrow">软件工程 · 项目实践 · 智能编程助手</p><h1 id="loginTitle">进入你的学习工作台</h1><p>使用系统账号登录，进入对应的学生或教师工作台。</p></div>
         <form id="loginForm" class="auth-form" novalidate>
           <label for="loginEmail">邮箱<input id="loginEmail" name="email" type="email" autocomplete="username" placeholder="请输入登录邮箱" /></label>
@@ -20,30 +40,35 @@
           <p id="loginError" class="form-message is-error" role="alert" aria-live="polite"></p>
           <button class="primary-action auth-submit" type="submit">登录工作台 <span>→</span></button>
         </form>
+        <div class="login-assistant-note"><img src="assets/assistant-mascot.webp" alt=""/><p>你好！账号身份由平台自动识别，登录后即可开始学习与实践。</p></div>
       </section>
     </main>
 
     <main id="studentView" class="route-view dashboard-view" aria-labelledby="studentTitle">
       <header class="dashboard-topbar"><div class="dashboard-brand"><span class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.2 9.1 4l5.2 3.2L9.1 10.4 4 7.2Zm5.8 4.1 5.1-3.2 5.1 3.2-5.1 3.2-5.1-3.2ZM4 16l5.1-3.2 5.2 3.2L9.1 19.2 4 16Z"/></svg></span><div><strong>学习实验</strong><small>学生工作台</small></div></div><div class="dashboard-user"><span id="studentIdentity"></span><button id="studentKnowledgeButton" class="secondary-action" type="button">知识检索</button><button id="studentPersonalCenterButton" class="secondary-action" type="button">个人中心</button><button id="studentLogoutButton" class="text-action" type="button">退出</button></div></header>
       <section class="dashboard-content">
-        <div class="dashboard-heading"><div><p class="dashboard-eyebrow">课程 · 实验 · 项目成长</p><h1 id="studentTitle">我的课程</h1><p>加入课程后查看教师发布的学习实验。</p></div><button id="studentLibraryButton" class="secondary-action" type="button">打开实验库</button></div>
-        <section class="join-course-card" aria-labelledby="joinCourseTitle"><div><p class="dashboard-eyebrow">加入课程</p><h2 id="joinCourseTitle">使用邀请码加入课程</h2><p>向教师获取 8 位邀请码，例如 <code>SPRING01</code>。</p></div><form id="joinCourseForm" class="inline-form" novalidate><label class="visually-hidden" for="joinCode">课程邀请码</label><input id="joinCode" type="text" maxlength="16" autocomplete="off" placeholder="输入邀请码" /><button class="primary-action" type="submit">加入课程</button></form></section>
-        <section class="join-course-card student-local-coding-card" aria-labelledby="studentLocalCodingTitle"><div><p class="dashboard-eyebrow">本地编码 · Git 验收</p><h2 id="studentLocalCodingTitle">在本地 IDE 编码</h2><p id="studentLocalCodingState" role="status" aria-live="polite">在 VS Code 等本地编辑器完成代码，通过 Git 提交后可查看 智能节点验收报告。</p></div><div class="inline-form"><button id="studentLocalCodingButton" class="primary-action" type="button">查看实验</button></div></section>
+        <div class="dashboard-heading"><div><p class="dashboard-eyebrow">课程 · 实验 · 项目成长</p><h1 id="studentTitle">学生工作台</h1><p>继续学习，完成实验，提交代码，不断提升工程实践能力。</p></div><button id="studentLibraryButton" class="primary-action" type="button">浏览实验</button></div>
+        <div class="dashboard-metrics student-metrics"><article><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M12 9h5M12 13h5"/></svg></span><div><small>在学课程</small><strong id="studentMetricCourses">—</strong></div></article><article><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-6 10a1.4 1.4 0 0 0 1.2 2h13.6a1.4 1.4 0 0 0 1.2-2L14 9V3M8 15h8"/></svg></span><div><small>课程实验</small><strong id="studentMetricExperiments">—</strong></div></article><article><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="12" cy="18" r="2.3"/><path d="M8.2 7.3 10.8 16M15.8 7.3 13.2 16"/></svg></span><div><small>代码提交</small><strong id="studentMetricSubmissions">—</strong></div></article><article><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h17M7 15l4-4 3 2 6-7"/><path d="M16 6h4v4"/></svg></span><div><small>学习进度</small><strong id="studentMetricProgress">—</strong></div></article></div>
         <p id="studentMessage" class="form-message" role="status" aria-live="polite"></p>
-        <section aria-labelledby="studentCoursesTitle"><div class="dashboard-section-heading"><div><p class="dashboard-eyebrow">学习课程</p><h2 id="studentCoursesTitle">已加入课程</h2></div><span id="studentCourseCount" class="section-count"></span></div><div id="studentCourses" class="course-grid"></div></section>
+        <div class="student-dashboard-grid">
+          <section class="student-courses-panel" aria-labelledby="studentCoursesTitle"><div class="dashboard-section-heading"><div><p class="dashboard-eyebrow">学习课程</p><h2 id="studentCoursesTitle">我的课程</h2></div><span id="studentCourseCount" class="section-count"></span></div><div id="studentCourses" class="course-grid"></div><section class="join-course-card" aria-labelledby="joinCourseTitle"><div><p class="dashboard-eyebrow">加入新课程</p><h2 id="joinCourseTitle">使用邀请码加入课程</h2><p>向教师获取课程邀请码。</p></div><form id="joinCourseForm" class="inline-form" novalidate><label class="visually-hidden" for="joinCode">课程邀请码</label><input id="joinCode" type="text" maxlength="16" autocomplete="off" placeholder="输入邀请码" /><button class="primary-action" type="submit">加入课程</button></form></section></section>
+          <aside class="student-side-panels"><section class="student-progress-card"><div class="dashboard-section-heading"><div><p class="dashboard-eyebrow">学习进度</p><h2>本周学习概况</h2></div><span class="section-count">课程状态</span></div><div class="student-progress-empty"><span class="progress-orbit"><i></i></span><strong>选择一门课程开始学习</strong><p>完成实验节点后，进度和提交记录会显示在这里。</p></div><div id="studentProgressList" class="student-progress-list"></div><div class="student-progress-legend"><span><i></i>已完成</span><span><i></i>进行中</span><span><i></i>待开始</span></div></section><section class="join-course-card student-local-coding-card" aria-labelledby="studentLocalCodingTitle"><div><p class="dashboard-eyebrow">本地编码 · Git 验收</p><h2 id="studentLocalCodingTitle">代码提交与节点验收</h2><p id="studentLocalCodingState" role="status" aria-live="polite">在 VS Code 等本地编辑器完成代码，通过 Git 提交后可查看智能节点验收报告。</p></div><div class="inline-form"><button id="studentLocalCodingButton" class="secondary-action" type="button">查看实验</button></div></section></aside>
+        </div>
       </section>
     </main>
 
     <main id="teacherView" class="route-view dashboard-view" aria-labelledby="teacherTitle">
       <header class="dashboard-topbar"><div class="dashboard-brand"><span class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.2 9.1 4l5.2 3.2L9.1 10.4 4 7.2Zm5.8 4.1 5.1-3.2 5.1 3.2-5.1 3.2-5.1-3.2ZM4 16l5.1-3.2 5.2 3.2L9.1 19.2 4 16Z"/></svg></span><div><strong>学习实验</strong><small>教师工作台</small></div></div><div class="dashboard-user"><span id="teacherIdentity"></span><button id="teacherKnowledgeButton" class="secondary-action" type="button">知识检索</button><button id="teacherPersonalCenterButton" class="secondary-action" type="button">个人中心</button><button id="teacherLogoutButton" class="text-action" type="button">退出</button></div></header>
       <section class="dashboard-content">
-        <div class="dashboard-heading"><div><p class="dashboard-eyebrow">课程管理 · 实验发布</p><h1 id="teacherTitle">课程与实验发布</h1><p>创建课程，选择实验草稿并发布给学生。</p></div><button id="teacherLibraryButton" class="secondary-action" type="button">打开实验库</button></div>
+        <div class="dashboard-heading"><div><p class="dashboard-eyebrow">课程管理 · 实验发布</p><h1 id="teacherTitle">教师工作台</h1><p>管理课程与实验，跟进教学班级进度与学生提交。</p></div><button id="teacherLibraryButton" class="secondary-action" type="button">实验库</button></div>
+        <div class="dashboard-metrics teacher-metrics"><article><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M12 9h5M12 13h5"/></svg></span><div><small>教学课程</small><strong id="teacherMetricCourses">—</strong></div></article><article><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-6 10a1.4 1.4 0 0 0 1.2 2h13.6a1.4 1.4 0 0 0 1.2-2L14 9V3M8 15h8"/></svg></span><div><small>已发布实验</small><strong id="teacherMetricExperiments">—</strong></div></article><article><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"/></svg></span><div><small>教学学生</small><strong id="teacherMetricStudents">—</strong></div></article><article><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h17M7 15l4-4 3 2 6-7"/><path d="M16 6h4v4"/></svg></span><div><small>实验草稿</small><strong id="teacherMetricDrafts">—</strong></div></article></div>
         <section class="teacher-create-card" aria-labelledby="createCourseTitle"><div><p class="dashboard-eyebrow">新建课程</p><h2 id="createCourseTitle">创建课程</h2><p>创建后会生成一个可分享的邀请码。</p></div><form id="createCourseForm" class="inline-form" novalidate><label class="visually-hidden" for="courseName">课程名称</label><input id="courseName" type="text" maxlength="80" placeholder="例如：Spring Boot 进阶实践" /><button class="primary-action" type="submit">创建课程</button></form></section>
         <p id="teacherMessage" class="form-message" role="status" aria-live="polite"></p>
         <div class="teacher-dashboard-grid">
           <section aria-labelledby="teacherCoursesTitle"><div class="dashboard-section-heading"><div><p class="dashboard-eyebrow">课程列表</p><h2 id="teacherCoursesTitle">我的课程</h2><p class="publish-description">每门课程可关联一个仓库地址；学生实验代码仍保存在各自独立仓库中。</p></div><span id="teacherCourseCount" class="section-count"></span></div><div id="teacherCourses" class="course-grid course-grid-compact"></div></section>
           <section class="publish-card" aria-labelledby="publishTitle"><div class="dashboard-section-heading"><div><p class="dashboard-eyebrow">发布教学内容</p><h2 id="publishTitle">发布实验草稿</h2></div></div><p class="publish-description">选择课程和实验草稿，发布后学生即可在对应课程中看到。</p><form id="publishForm" class="publish-form" novalidate><label for="publishCourse">发布到课程<select id="publishCourse"><option value="">请选择课程</option></select></label><label for="publishExperiment">实验草稿<select id="publishExperiment"><option value="">请选择实验</option></select></label><button class="primary-action" type="submit">发布实验</button></form><div id="teacherDrafts" class="draft-list" aria-live="polite"></div></section>
         </div>
+        <details class="teacher-advanced"><summary>Git 提交验收与个人实验评审</summary>
         <section class="teacher-reviewer-card" aria-labelledby="teacherReviewerTitle"><div class="dashboard-section-heading"><div><p class="dashboard-eyebrow">个人实验评审</p><h2 id="teacherReviewerTitle">我负责课程中学生的个人实验</h2><p class="publish-description">仅显示你所负责课程学生创建、尚未发布到课程的个人实验。你可以将自己设为审核教师，不会看到其他课程。</p></div></div><p id="teacherReviewerMessage" class="form-message" role="status" aria-live="polite"></p><div id="teacherReviewableExperiments" class="teacher-reviewable-list" aria-live="polite"></div></section>
         <section class="teacher-dsh-card" aria-labelledby="teacherDshTitle">
           <div class="dashboard-section-heading"><div><p class="dashboard-eyebrow">Git 提交 · 智能节点验收</p><h2 id="teacherDshTitle">学生提交与节点验收</h2><p class="publish-description">只查看学生 push 后提交检查的 commit、代码差异和逐节点智能报告，不读取本地未提交代码。</p></div><label class="monitor-course-picker" for="teacherDshExperiment">授权实验<select id="teacherDshExperiment"><option value="">正在加载…</option></select></label></div>
@@ -52,6 +77,7 @@
           <form id="teacherDshReviewForm" class="teacher-review-form" novalidate><label for="teacherDshRating">阶段性评分（0–100）<input id="teacherDshRating" type="number" min="0" max="100" step="1" disabled /></label><label for="teacherDshFeedback">教师评价<textarea id="teacherDshFeedback" rows="3" maxlength="2000" placeholder="选择学生后填写评价" disabled></textarea></label><button id="teacherDshReviewSave" class="primary-action" type="submit" disabled>保存阶段评价</button><p id="teacherDshReviewMessage" class="form-message" role="status" aria-live="polite"></p></form>
           <section class="teacher-dsh-bug-review" aria-labelledby="teacherDshBugsTitle"><h3 id="teacherDshBugsTitle">当前实验 Bug 记忆审核</h3><p id="teacherDshBugMessage" class="form-message" role="status" aria-live="polite"></p><div id="teacherDshBugs" class="teacher-bug-list"></div></section>
         </section>
+        </details>
         <section class="teacher-monitor-card" aria-labelledby="teacherMonitorTitle">
           <div class="dashboard-section-heading teacher-monitor-heading"><div><p class="dashboard-eyebrow">学习进度跟踪</p><h2 id="teacherMonitorTitle">学生学习进度</h2><p class="publish-description">查看学生主动提交的代码、节点验收建议和 Bug 学习记录；智能分析结果不替代教师评价。</p></div><label class="monitor-course-picker" for="teacherDashboardCourse">课程<select id="teacherDashboardCourse"><option value="">请选择课程</option></select></label></div>
           <p id="teacherDashboardMessage" class="form-message" role="status" aria-live="polite"></p>
@@ -76,8 +102,8 @@
 
     <main id="personalCenterView" class="route-view dashboard-view" aria-labelledby="personalCenterTitle">
       <header class="dashboard-topbar"><div class="dashboard-brand"><span class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.2 9.1 4l5.2 3.2L9.1 10.4 4 7.2Zm5.8 4.1 5.1-3.2 5.1 3.2-5.1 3.2-5.1-3.2ZM4 16l5.1-3.2 5.2 3.2L9.1 19.2 4 16Z"/></svg></span><div><strong>学习实验</strong><small>个人中心</small></div></div><div class="dashboard-user"><span id="personalCenterIdentity"></span><button id="personalCenterKnowledgeButton" class="secondary-action" type="button">知识检索</button><button id="personalCenterBackButton" class="secondary-action" type="button">返回工作台</button><button id="personalCenterLogoutButton" class="text-action" type="button">退出</button></div></header>
-      <section class="dashboard-content personal-center-content"><div class="dashboard-heading"><div><p class="dashboard-eyebrow">个人资料</p><h1 id="personalCenterTitle">个人中心</h1><p>维护个人资料和 Git 提交署名信息；这里不会保存密码或访问令牌。</p></div></div>
-        <section class="personal-profile-card" aria-labelledby="personalProfileTitle"><h2 id="personalProfileTitle">基本资料</h2><form id="personalProfileForm" class="personal-profile-form" novalidate><label for="profileDisplayName">显示名称<input id="profileDisplayName" name="displayName" type="text" maxlength="100" autocomplete="name" required /></label><label for="profileGitAuthorName">Git 提交用户名<input id="profileGitAuthorName" name="gitAuthorName" type="text" maxlength="100" autocomplete="off" /></label><label for="profileGitAuthorEmail">Git 提交邮箱<input id="profileGitAuthorEmail" name="gitAuthorEmail" type="email" maxlength="320" autocomplete="email" /></label><p class="publish-description">Git 用户名和邮箱用于提交署名，不用于登录。</p><p id="personalProfileMessage" class="form-message" role="status" aria-live="polite"></p><div class="personal-profile-actions"><button id="personalProfileReload" class="secondary-action" type="button">重新读取</button><button id="personalProfileSave" class="primary-action" type="submit">保存资料</button></div></form></section>
+      <section class="dashboard-content personal-center-content"><div class="dashboard-heading"><div><p class="dashboard-eyebrow">个人资料</p><h1 id="personalCenterTitle">个人中心</h1><p>管理个人信息、账号设置与代码提交身份配置。</p></div></div>
+        <div class="personal-settings-layout"><nav class="personal-settings-nav" aria-label="个人设置分类"><button class="is-active" type="button">账号与资料</button><button type="button" aria-disabled="true">安全设置</button><button type="button" aria-disabled="true">通知偏好</button><button type="button" aria-disabled="true">隐私与数据</button><button type="button" aria-disabled="true">个性化</button></nav><section class="personal-profile-card" aria-labelledby="personalProfileTitle"><h2 id="personalProfileTitle">基本信息</h2><form id="personalProfileForm" class="personal-profile-form" novalidate><div class="profile-avatar-placeholder"><span class="profile-avatar-art" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="M0 49c13-9 19-10 31-2s19 8 29 1 14-7 20-3v35H0z"/><path d="M0 59c10-6 18-8 28-2s18 8 29 2 16-5 23-1v22H0z"/></svg></span><span>更换头像</span></div><label for="profileDisplayName">显示名称<input id="profileDisplayName" name="displayName" type="text" maxlength="100" autocomplete="name" required /></label><div class="profile-identity-row"><span>身份</span><strong id="profileRoleBadge">学生 / 教师</strong></div><h3>账号与 Git 配置</h3><label for="profileGitAuthorName">Git 提交用户名<input id="profileGitAuthorName" name="gitAuthorName" type="text" maxlength="100" autocomplete="off" /></label><label for="profileGitAuthorEmail">Git 提交邮箱<input id="profileGitAuthorEmail" name="gitAuthorEmail" type="email" maxlength="320" autocomplete="email" /></label><p class="publish-description">账号与 Git 作者信息仅用于平台学习、实验与代码提交，不会公开展示。</p><p id="personalProfileMessage" class="form-message" role="status" aria-live="polite"></p><div class="personal-profile-actions"><button id="personalProfileReload" class="secondary-action" type="button">重新读取</button><button id="personalProfileSave" class="primary-action" type="submit">保存</button></div></form></section><aside class="personal-assistant-note"><img src="assets/assistant-mascot.webp" alt=""/><p>你可以在这里完善个人信息并配置代码提交身份，让学习与实验体验更顺畅。</p></aside></div>
       </section>
     </main>
 
@@ -112,9 +138,12 @@
 
           <section class="library-content" id="libraryContent">
             <div class="library-heading">
-              <div><p class="library-eyebrow">我的学习空间</p><h1>把学习变成一段段可完成的实验</h1><p>查看你的个人实验，或与学习助手一起规划一个新方向。</p></div>
+              <div><p class="library-eyebrow">我的学习空间</p><h1>实验库</h1><p>管理个人实验，继续创建和完成软件工程实践。</p></div>
               <div class="library-heading-actions"><span class="library-count">正在读取…</span><button id="createExperimentButton" class="create-experiment-button" type="button"><span aria-hidden="true">＋</span>创建实验</button></div>
             </div>
+
+            <div class="library-toolbar"><label class="library-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2"/><path d="m12.5 12.5 4 4"/></svg><input id="librarySearchInput" type="search" placeholder="搜索实验名称、技术栈或关键字…" /></label><label class="library-filter">技术栈<select id="libraryTechnologyFilter"><option value="all">全部</option></select></label><label class="library-filter">难度<select id="libraryDifficultyFilter"><option value="all">全部</option><option>入门</option><option>普通</option><option>困难</option></select></label><button id="libraryResetFilters" class="text-action" type="button">重置</button></div>
+            <div class="library-metrics"><article><span>实验总数</span><strong id="libraryMetricTotal">—</strong><small>个人实验</small></article><article><span>最近使用</span><strong id="libraryMetricRecent">—</strong><small>本次访问</small></article><article><span>规划草稿</span><strong id="libraryMetricDrafts">—</strong><small>尚未完成</small></article><article><span>创建方式</span><strong>智能规划</strong><small>可随时继续编辑</small></article></div>
 
             <section class="recent-section" aria-labelledby="recentSectionTitle">
               <div class="section-title"><div><p class="library-eyebrow">继续上次学习</p><h2 id="recentSectionTitle">最近打开</h2></div><span>本次访问期间</span></div>
@@ -145,6 +174,7 @@
         <div class="create-dialog-card">
           <div class="create-dialog-chat">
             <div class="create-agent-mark"><img class="assistant-avatar" src="assets/assistant-mascot.webp" alt="" /><div><strong>学习助手</strong><span>实验规划伙伴</span></div></div>
+            <div class="create-agent-hero"><img src="assets/assistant-mascot.webp" alt=""/><span>小智 · 实验规划助手</span></div>
             <div class="create-chat-copy"><p class="create-chat-label">与学习助手一起规划</p><h2 id="createDialogTitle">先对齐方向，<br />再展开学习路径。</h2><p>一次只做一个决定。方向清楚后，再设置时间和难度。</p>
               <ol class="create-dialog-steps" aria-label="创建实验的三个步骤">
                 <li class="create-dialog-step is-current" data-create-stage="1" aria-current="step" aria-label="1. 讨论方向，进行中"><span>01</span><div><strong>讨论方向</strong><small>把目标说清楚</small></div></li>
@@ -172,9 +202,11 @@
     </main>
 
     <main id="canvasView" class="canvas-view is-hidden" aria-label="实验节点画布">
+      <section class="canvas-page-heading"><div><small>实验中心 / 编程实验</small><h1 id="currentExperimentName">Spring Boot 项目初始化</h1><p id="canvasExperimentIntro">通过项目初始化，搭建 Spring Boot 基础工程，完成可运行的最小服务。</p></div><span class="canvas-run-badge"><i></i>学习路径</span></section>
+      <div class="canvas-progress-strip" aria-label="实验阶段进度"><span class="canvas-phase is-complete"><i>✓</i>实验准备</span><span class="canvas-phase-line"></span><span class="canvas-phase is-current"><i>2</i>实验实施</span><span class="canvas-phase-line"></span><span class="canvas-phase"><i>3</i>实验报告</span><span class="canvas-phase-line"></span><span class="canvas-phase"><i>4</i>实验评价</span><div class="canvas-progress-total">实验进度<span><i></i></span><strong>—</strong></div></div>
       <div class="canvas-nav">
         <button id="backToLibrary" class="canvas-back-button" type="button" aria-label="返回实验文件库">‹</button><button id="canvasKnowledgeButton" class="secondary-action canvas-knowledge-button" type="button">知识检索</button>
-        <div><small>SPRING BOOT 基础</small><strong id="currentExperimentName">Spring Boot 项目初始化</strong></div>
+        <div><small>SPRING BOOT 基础</small><strong>Spring Boot 项目初始化</strong></div>
       </div>
 
       <section id="bubble" class="bubble" aria-label="Spring Boot 项目初始化节点">
@@ -203,10 +235,10 @@
     <main id="editorView" class="editor-view" aria-label="代码提交与节点验收">
       <header class="editor-topbar">
         <button id="backToCanvas" class="back-button" type="button" aria-label="返回画布">‹</button><button id="editorKnowledgeButton" class="secondary-action editor-knowledge-button" type="button">知识检索</button>
-        <div class="editor-breadcrumb"><span class="workspace-name"><span class="workspace-dot"></span><span>本地代码提交</span></span><span class="breadcrumb-divider">/</span><span id="gitSubmissionExperimentName" class="editor-file-path">加载实验中…</span></div>
+        <div class="editor-breadcrumb"><span class="workspace-name"><span class="workspace-dot"></span><span>代码学习工作台</span></span><span class="breadcrumb-divider">/</span><span id="gitSubmissionExperimentName" class="editor-file-path">加载实验中…</span></div>
         <div class="editor-top-status"><span class="status-dot"></span><span id="workspaceStatus">准备代码仓库…</span></div>
       </header>
-      <section id="gitSubmissionPanel" class="git-submission-panel" aria-label="Git 提交与 智能节点验收">
+      <details id="gitSubmissionPanel" class="git-submission-panel" aria-label="Git 提交与智能节点验收"><summary class="git-submission-summary">Git 提交与智能验收<small>管理实验仓库、提交 commit 并查看验收结果</small></summary><div class="git-submission-body">
         <div class="git-submission-heading"><div><p class="dashboard-eyebrow">本地 IDE → Git 提交 → 智能验收</p><h1>提交代码，检查学习节点</h1><p>代码在你的电脑上编写。只有 push 到本实验仓库的 commit 会被读取和检查。</p></div><span id="gitRepositoryState" class="section-count" role="status" aria-live="polite">正在准备仓库…</span></div>
         <section class="git-repository-card" aria-labelledby="gitRepositoryTitle"><div><p class="library-eyebrow">本次实验仓库</p><h2 id="gitRepositoryTitle">本实验 Git 仓库</h2><p id="gitRepositoryHelp">将仓库克隆到本地，在 VS Code 中完成实验。</p></div><div class="git-command-row"><code id="gitCloneCommand">正在加载仓库地址…</code><button id="gitCopyCloneCommand" class="secondary-action" type="button" disabled>复制克隆命令</button></div><div class="git-credential-row"><button id="showGitCredentials" class="secondary-action" type="button" disabled>获取本实验 Git 凭据</button><p id="gitCredentials" class="git-credentials" role="status" aria-live="polite">凭据只在你点击获取后显示；不要把它提交到代码或截图中。</p></div><details class="git-quickstart"><summary>首次使用 Git？查看操作步骤</summary><ol><li>在电脑安装 Git，并打开 Power命令终端 或终端。</li><li>运行上方克隆命令，进入项目文件夹后用 VS Code 打开。</li><li>完成代码后运行 <code>git add .</code> 和 <code>git commit -m "完成实验任务"</code>。</li><li>运行 <code>git push</code>，再把 commit 编号粘贴到下面提交验收。</li></ol></details><p id="gitCredentialNotice" class="form-message" role="status" aria-live="polite"></p></section>
         <form id="gitSubmissionForm" class="git-submission-form" novalidate>
@@ -218,7 +250,7 @@
           <button id="submitGitCommit" class="primary-action" type="submit" disabled>提交所选节点验收</button>
         </form>
         <section class="git-submission-history" aria-labelledby="gitSubmissionHistoryTitle"><div class="dashboard-section-heading"><div><p class="library-eyebrow">提交与验收历史</p><h2 id="gitSubmissionHistoryTitle">提交与验收历史</h2></div><button id="refreshGitSubmissions" class="secondary-action" type="button">刷新</button></div><div id="gitSubmissionHistory" class="git-submission-list" aria-live="polite"><p class="library-state">正在读取提交记录…</p></div></section>
-      </section>
+      </div></details>
       <section class="editor-workspace">
         <aside class="task-panel editor-panel">
           <div class="panel-heading"><span>本节点任务</span><span class="panel-count">3 项</span></div>
@@ -263,15 +295,16 @@
       </div>
       <section id="ragCasesPanel" class="rag-panel" role="tabpanel" aria-labelledby="ragCasesTab">
         <div class="rag-toolbar">
-          <label class="rag-search"><span class="visually-hidden">搜索知识案例</span><input id="ragSearchInput" type="search" placeholder="搜索问题、技术栈或解决方案…" /><span aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m12.5 12.5 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span></label>
+          <label class="rag-search"><span class="visually-hidden">搜索知识案例</span><input id="ragSearchInput" type="search" placeholder="搜索问题、技术栈或解决方案…" /><span aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m12.5 12.5 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span></label><button id="ragSearchButton" class="primary-action" type="button">检索</button>
+          <label class="rag-filter">技术栈<select id="ragTechnologyFilter"><option value="all">全部</option></select></label>
           <label id="ragCourseFilterWrap" class="rag-filter" hidden>课程<select id="ragCourseFilter"><option value="">选择课程</option></select></label>
           <label class="rag-filter">索引状态<select id="ragStatusFilter"><option value="all">全部状态</option><option value="indexed">已建立索引</option><option value="pending">待处理</option><option value="failed">处理失败</option></select></label>
-          <button id="ragRefreshButton" class="secondary-action" type="button">刷新案例</button>
+          <button id="ragResetFilters" class="text-action" type="button">重置</button><button id="ragRefreshButton" class="secondary-action" type="button">刷新案例</button>
         </div>
         <p id="ragStatusMessage" class="form-message" role="status" aria-live="polite"></p>
-        <div class="rag-summary-row"><span id="ragCaseCount">正在读取案例…</span><span>搜索仅筛选当前账号可见的案例</span></div>
         <div class="rag-case-layout">
-          <div id="ragCaseList" class="rag-case-list" aria-live="polite"></div>
+          <section class="rag-case-category"><div class="rag-column-heading"><div><strong>常见 Bug 案例</strong><small>按技术栈筛选</small></div><span id="ragCategoryCount">0</span></div><div id="ragCategoryList" class="rag-category-list" aria-live="polite"></div></section>
+          <section class="rag-search-results"><div class="rag-column-heading"><div><strong>检索结果</strong><small>按关键词筛选</small></div><span id="ragCaseCount">正在读取案例…</span></div><div id="ragCaseList" class="rag-case-list" aria-live="polite"></div></section>
           <aside id="ragCaseDetail" class="rag-case-detail glass-panel" aria-label="案例详情"><div class="rag-detail-empty"><img src="assets/assistant-mascot.webp" alt="" /><strong>选择一个案例</strong><p>查看问题描述、解决方法和索引状态。</p></div></aside>
         </div>
       </section>
@@ -284,6 +317,8 @@
     </section>
   </div>
 </main>
+      </div>
+    </div>
     <div id="bugDialog" class="folder-dialog" role="dialog" aria-modal="true" aria-labelledby="bugDialogTitle" aria-hidden="true">
       <div class="bug-dialog-card">
         <div class="folder-dialog-header"><div><p class="library-eyebrow">知识案例</p><h2 id="bugDialogTitle">记录一个已解决 Bug</h2></div><button id="closeBugDialog" class="dialog-close" type="button" aria-label="关闭 Bug 记录">×</button></div>
@@ -309,6 +344,6 @@
     </div>
     <script src="api-config.js?v=1"></script>
     <script src="frontend-preview.js?v=1"></script>
-    <script src="app.js?v=49"></script>
+    <script src="app.js?v=50"></script>
   </body>
 </html>

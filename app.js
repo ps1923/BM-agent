@@ -65,11 +65,14 @@ const ragView = document.querySelector('#ragView');
 const ragBackButton = document.querySelector('#ragBackButton');
 const ragRoleBadge = document.querySelector('#ragRoleBadge');
 const ragCaseList = document.querySelector('#ragCaseList');
+const ragCategoryList = document.querySelector('#ragCategoryList');
+const ragCategoryCount = document.querySelector('#ragCategoryCount');
 const ragCaseDetail = document.querySelector('#ragCaseDetail');
 const ragCaseCount = document.querySelector('#ragCaseCount');
 const ragStatusMessage = document.querySelector('#ragStatusMessage');
 const ragSearchInput = document.querySelector('#ragSearchInput');
 const ragStatusFilter = document.querySelector('#ragStatusFilter');
+const ragTechnologyFilter = document.querySelector('#ragTechnologyFilter');
 const ragRefreshButton = document.querySelector('#ragRefreshButton');
 const ragCourseFilterWrap = document.querySelector('#ragCourseFilterWrap');
 const ragCourseFilter = document.querySelector('#ragCourseFilter');
@@ -81,6 +84,12 @@ const ragDemoQuery = document.querySelector('#ragDemoQuery');
 const ragDemoRunButton = document.querySelector('#ragDemoRunButton');
 const ragDemoResults = document.querySelector('#ragDemoResults');
 const libraryRagButton = document.querySelector('#libraryRagButton');
+const globalUserName = document.querySelector('#globalUserName');
+const globalRoleBadge = document.querySelector('#globalRoleBadge');
+const globalProfileButton = document.querySelector('#globalProfileButton');
+const globalProfileMenu = document.querySelector('#globalProfileMenu');
+const globalLogoutButton = document.querySelector('#globalLogoutButton');
+const globalSearchInput = document.querySelector('#globalSearchInput');
 const studentKnowledgeButton = document.querySelector('#studentKnowledgeButton');
 const teacherKnowledgeButton = document.querySelector('#teacherKnowledgeButton');
 const personalCenterKnowledgeButton = document.querySelector('#personalCenterKnowledgeButton');
@@ -242,8 +251,8 @@ let routeResolutionEpoch = 0;
 let libraryLoadEpoch = 0;
 let routeStatusTimer = 0;
 
-let bubbleX = window.innerWidth / 2;
-let bubbleY = window.innerHeight / 2;
+let bubbleX = canvasView.clientWidth / 2;
+let bubbleY = canvasView.clientHeight / 2;
 let gridX = 0;
 let gridY = 0;
 let panState = null;
@@ -357,6 +366,31 @@ function renderPublishedExperiment(item) {
   return row;
 }
 
+function renderStudentProgress(courses) {
+  const list = document.querySelector('#studentProgressList');
+  const empty = document.querySelector('.student-progress-empty');
+  if (!list || !empty) return;
+  list.replaceChildren();
+  if (!courses.length) {
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+  courses.slice(0, 4).forEach((course) => {
+    const row = document.createElement('div');
+    row.className = 'student-course-progress';
+    const name = document.createElement('strong');
+    name.textContent = course.name || '未命名课程';
+    const count = document.createElement('span');
+    const experiments = Array.isArray(course.experiments) ? course.experiments.length : 0;
+    count.textContent = `${experiments} 个实验可学`;
+    const state = document.createElement('small');
+    state.textContent = experiments ? '待开始' : '等待发布实验';
+    row.append(name, count, state);
+    list.append(row);
+  });
+}
+
 function displayStatus(value, labels, fallback = '状态未知') {
   if (typeof value !== 'string' || !value.trim()) return fallback;
   return labels[value.toLowerCase()] || value;
@@ -385,6 +419,11 @@ async function renderStudentDashboard() {
     const enrolled = await apiRequest('/courses', { method: 'GET' });
     if (!isCurrentRequest()) return;
     if (!Array.isArray(enrolled)) throw new Error('课程数据格式无效，请刷新后重试。');
+    document.querySelector('#studentMetricCourses').textContent = String(enrolled.length);
+    document.querySelector('#studentMetricExperiments').textContent = String(enrolled.reduce((total, course) => total + (Array.isArray(course.experiments) ? course.experiments.length : 0), 0));
+    document.querySelector('#studentMetricSubmissions').textContent = '开放';
+    document.querySelector('#studentMetricProgress').textContent = '待开始';
+    renderStudentProgress(enrolled);
     studentCourseCount.textContent = `${enrolled.length} 门课程`;
     if (!enrolled.length) {
       const empty = document.createElement('p');
@@ -518,8 +557,89 @@ canvasKnowledgeButton?.addEventListener('click', () => navigateTo({ type: 'rag' 
 editorKnowledgeButton?.addEventListener('click', () => navigateTo({ type: 'rag' }));
 ragBackButton.addEventListener('click', () => navigateTo({ type: getCurrentUser()?.role || 'login' }));
 document.querySelectorAll('[data-rag-back]').forEach((button) => button.addEventListener('click', () => navigateTo({ type: getCurrentUser()?.role || 'login' })));
+
+function updateGlobalShell(user = getCurrentUser(), route = parseHashRoute()) {
+  if (globalUserName) globalUserName.textContent = user?.name || '小智';
+  if (globalRoleBadge) globalRoleBadge.textContent = user?.role === 'teacher' ? '教师' : user?.role === 'student' ? '学生' : '访客';
+  if (globalProfileMenu) globalProfileMenu.hidden = true;
+  globalProfileButton?.setAttribute('aria-expanded', 'false');
+  const active = route?.type === 'rag' ? 'resources' : route?.type === 'editor' ? 'code'
+    : route?.type === 'canvas' ? 'practice' : route?.type === 'library' ? 'experiments' : 'home';
+  document.querySelectorAll('[data-shell-route]').forEach((button) => {
+    button.classList.toggle('is-active', button.dataset.shellRoute === active);
+    if (button.dataset.shellRoute === active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+}
+
+function navigateShell(route) {
+  const user = getCurrentUser();
+  if (!user) {
+    navigateTo({ type: 'login' });
+    setRouteStatus('请先登录，再打开对应的学习页面。');
+    return;
+  }
+  if (route === 'home') navigateTo({ type: user.role });
+  else if (route === 'courses') {
+    const homeRoute = user.role;
+    if (parseHashRoute().type !== homeRoute) navigateTo({ type: homeRoute });
+    else document.querySelector(user.role === 'teacher' ? '#teacherCoursesTitle' : '#studentCoursesTitle')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  else if (route === 'experiments') navigateTo({ type: 'library' });
+  else if (route === 'practice') {
+    if (activeExperimentId) navigateTo({ type: 'canvas', experimentId: activeExperimentId });
+    else navigateTo({ type: 'library' });
+  }
+  else if (route === 'resources') navigateTo({ type: 'rag' });
+  else if (route === 'code') {
+    if (activeRun?.runId) navigateTo({ type: 'editor', runId: activeRun.runId });
+    else navigateTo({ type: 'library' });
+  }
+}
+
+document.querySelectorAll('[data-shell-route]').forEach((button) => button.addEventListener('click', () => navigateShell(button.dataset.shellRoute)));
+globalLogoutButton?.addEventListener('click', logout);
+globalProfileButton?.addEventListener('click', () => {
+  if (!getCurrentUser()) { setRouteStatus('登录后可查看个人资料。'); return; }
+  const expanded = globalProfileButton.getAttribute('aria-expanded') === 'true';
+  globalProfileButton.setAttribute('aria-expanded', String(!expanded));
+  if (globalProfileMenu) globalProfileMenu.hidden = expanded;
+});
+document.querySelector('#globalPersonalCenterButton')?.addEventListener('click', () => navigateTo({ type: 'personal-center' }));
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.global-profile-wrap')) {
+    if (globalProfileMenu) globalProfileMenu.hidden = true;
+    globalProfileButton?.setAttribute('aria-expanded', 'false');
+  }
+});
+document.querySelector('#globalNoticeButton')?.addEventListener('click', () => setRouteStatus('暂时没有新的通知。'));
+document.querySelector('#globalNoticeNav')?.addEventListener('click', () => setRouteStatus('暂时没有新的通知。'));
+document.querySelector('#globalHelpButton')?.addEventListener('click', () => setRouteStatus('帮助中心正在整理中。'));
+document.querySelector('#globalSettingsNav')?.addEventListener('click', () => {
+  if (getCurrentUser()) navigateTo({ type: 'personal-center' });
+  else setRouteStatus('登录后可查看个人设置。');
+});
+globalSearchInput?.addEventListener('input', () => {
+  const query = globalSearchInput.value.trim();
+  if (ragView && !ragView.classList.contains('auth-hidden')) {
+    ragSearchInput.value = query;
+    renderRagCases();
+  } else if (libraryView && !libraryView.classList.contains('auth-hidden')) {
+    const localSearch = document.querySelector('#librarySearchInput');
+    if (localSearch) { localSearch.value = query; localSearch.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
+});
 ragSearchInput.addEventListener('input', renderRagCases);
 ragStatusFilter.addEventListener('change', renderRagCases);
+ragTechnologyFilter?.addEventListener('change', renderRagCases);
+document.querySelector('#ragSearchButton')?.addEventListener('click', renderRagCases);
+document.querySelector('#ragResetFilters')?.addEventListener('click', () => {
+  ragSearchInput.value = '';
+  ragStatusFilter.value = 'all';
+  ragTechnologyFilter.value = 'all';
+  if (getCurrentUser()?.role === 'teacher') ragCourseFilter.value = '';
+  void loadRagCases();
+});
 ragRefreshButton.addEventListener('click', () => void loadRagCases());
 ragCourseFilter.addEventListener('change', () => void loadRagCases());
 ragCasesTab.addEventListener('click', () => switchRagTab(false));
@@ -1618,6 +1738,10 @@ async function renderTeacherDashboard() {
     ]);
     if (requestEpoch !== teacherDashboardEpoch || getCurrentUser()?.id !== user.id) return;
     teacherCourseCount.textContent = `${owned.length} 门课程`;
+    document.querySelector('#teacherMetricCourses').textContent = String(owned.length);
+    document.querySelector('#teacherMetricExperiments').textContent = String(owned.reduce((total, course) => total + (Array.isArray(course.experiments) ? course.experiments.length : 0), 0));
+    document.querySelector('#teacherMetricStudents').textContent = String(owned.reduce((total, course) => total + Number(course.memberCount || 0), 0));
+    document.querySelector('#teacherMetricDrafts').textContent = String(Array.isArray(drafts) ? drafts.length : 0);
     const coursePlaceholder = document.createElement('option');
     coursePlaceholder.value = '';
     coursePlaceholder.textContent = owned.length ? '请选择课程' : '请先创建课程';
@@ -1700,6 +1824,8 @@ let ragLoadEpoch = 0;
 
 function clearRagPanels() {
   ragCaseList.replaceChildren();
+  ragCategoryList?.replaceChildren();
+  if (ragCategoryCount) ragCategoryCount.textContent = '0';
   ragCaseDetail.innerHTML = '<div class="rag-detail-empty"><img src="assets/assistant-mascot.webp" alt="" /><strong>选择一个案例</strong><p>查看问题描述、解决方法和索引状态。</p></div>';
   ragCaseCount.textContent = '0 个案例';
 }
@@ -1717,8 +1843,10 @@ function ragIndexLabel(status) {
 function ragVisibleCases() {
   const query = ragSearchInput.value.trim().toLocaleLowerCase();
   const filter = ragStatusFilter.value;
+  const technology = ragTechnologyFilter?.value || 'all';
   return ragCases.filter((bug) => {
     const [indexLabel] = ragIndexLabel(bug.vectorStatus);
+    if (technology !== 'all' && (bug.technologyStack || '通用案例') !== technology) return false;
     if (filter === 'indexed' && bug.vectorStatus !== 'indexed') return false;
     if (filter === 'failed' && bug.vectorStatus !== 'failed') return false;
     if (filter === 'pending' && bug.vectorStatus !== 'pending' && bug.vectorStatus !== 'indexing') return false;
@@ -1728,8 +1856,56 @@ function ragVisibleCases() {
   });
 }
 
+function renderRagCategories() {
+  if (!ragCategoryList) return;
+  ragCategoryList.replaceChildren();
+  const technologies = [...new Set(ragCases.map((bug) => bug.technologyStack || '通用案例'))];
+  ragCategoryCount.textContent = String(ragCases.length);
+  if (!technologies.length) {
+    const empty = document.createElement('p');
+    empty.className = 'rag-empty-state';
+    empty.textContent = '当前没有可查看的案例。';
+    ragCategoryList.append(empty);
+    return;
+  }
+  technologies.forEach((technology) => {
+    const cases = ragCases.filter((bug) => (bug.technologyStack || '通用案例') === technology);
+    const button = document.createElement('button');
+    button.className = 'rag-category-card';
+    button.type = 'button';
+    button.classList.toggle('is-selected', ragTechnologyFilter?.value === technology);
+    const title = document.createElement('strong');
+    title.textContent = technology;
+    const count = document.createElement('small');
+    count.textContent = `${cases.length} 个案例`;
+    const sample = document.createElement('span');
+    sample.textContent = cases[0]?.title || '暂无案例';
+    button.append(title, count, sample);
+    button.addEventListener('click', () => {
+      ragTechnologyFilter.value = ragTechnologyFilter.value === technology ? 'all' : technology;
+      renderRagCases();
+    });
+    ragCategoryList.append(button);
+  });
+}
+
 function renderRagCaseDetail(bug) {
   ragCaseDetail.replaceChildren();
+  ragCaseDetail.classList.remove('is-collapsed');
+  const detailHead = document.createElement('div');
+  detailHead.className = 'rag-detail-head';
+  const icon = document.createElement('span');
+  icon.className = 'rag-detail-icon';
+  icon.textContent = '▤';
+  const label = document.createElement('strong');
+  label.textContent = '知识详情';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'rag-detail-close';
+  close.setAttribute('aria-label', '收起详情');
+  close.textContent = '×';
+  close.addEventListener('click', () => ragCaseDetail.classList.toggle('is-collapsed'));
+  detailHead.append(icon, label, close);
   const heading = document.createElement('h2');
   heading.className = 'rag-detail-title';
   heading.textContent = bug.title || '未命名案例';
@@ -1745,14 +1921,32 @@ function renderRagCaseDetail(bug) {
   const technology = document.createElement('span');
   technology.textContent = stack;
   meta.append(review, index, technology);
-  ragCaseDetail.append(heading, meta);
+  const tabs = document.createElement('div');
+  tabs.className = 'rag-detail-tabs';
+  ['内容摘要', '解决步骤', '相关资源'].forEach((text, index) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = text;
+    tab.classList.toggle('is-active', index === 0);
+    tab.addEventListener('click', () => {
+      tabs.querySelectorAll('button').forEach((item) => item.classList.remove('is-active'));
+      tab.classList.add('is-active');
+      if (index === 1) solution.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      else if (index === 2) tags.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      else heading.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    tabs.append(tab);
+  });
+  ragCaseDetail.append(detailHead, heading, meta, tabs);
   const sections = [
     ['问题现象', bug.problem || '暂无问题描述'],
     ['解决方法', bug.solution || '暂无解决方法'],
   ];
+  let solution;
   sections.forEach(([title, value]) => {
     const section = document.createElement('section');
     section.className = 'rag-detail-section';
+    if (title === '解决方法') { solution = section; section.classList.add('rag-solution-section'); }
     const label = document.createElement('h3');
     label.textContent = title;
     const body = document.createElement('p');
@@ -1760,17 +1954,39 @@ function renderRagCaseDetail(bug) {
     section.append(label, body);
     ragCaseDetail.append(section);
   });
+  const tags = document.createElement('div');
+  tags.className = 'rag-detail-tags';
+  const tagTitle = document.createElement('strong');
+  tagTitle.textContent = '相关标签';
+  const tag = document.createElement('span');
+  tag.textContent = stack;
+  tags.append(tagTitle, tag);
+  ragCaseDetail.append(tags);
 }
 
 function renderRagCases() {
   const visible = ragVisibleCases();
   ragCaseList.replaceChildren();
+  renderRagCategories();
   ragCaseCount.textContent = `共 ${visible.length} 个案例`;
   if (!visible.length) {
     const empty = document.createElement('p');
     empty.className = 'rag-empty-state';
     empty.textContent = ragCases.length ? '没有符合条件的案例，请调整搜索内容或筛选状态。' : '当前没有可查看的知识案例。';
     ragCaseList.append(empty);
+    ragCaseDetail.replaceChildren();
+    ragCaseDetail.classList.remove('is-collapsed');
+    const detailEmpty = document.createElement('div');
+    detailEmpty.className = 'rag-detail-empty';
+    const assistant = document.createElement('img');
+    assistant.src = 'assets/assistant-mascot.webp';
+    assistant.alt = '';
+    const detailTitle = document.createElement('strong');
+    detailTitle.textContent = '没有匹配案例';
+    const detailText = document.createElement('p');
+    detailText.textContent = '调整关键词或筛选条件后，再查看案例详情。';
+    detailEmpty.append(assistant, detailTitle, detailText);
+    ragCaseDetail.append(detailEmpty);
     return;
   }
   visible.forEach((bug, index) => {
@@ -1850,6 +2066,11 @@ async function loadRagCases() {
     const cases = await apiRequest(path, { method: 'GET' });
     if (requestEpoch !== ragLoadEpoch) return;
     ragCases = Array.isArray(cases) ? cases : [];
+    const selectedTechnology = ragTechnologyFilter.value;
+    const technologies = [...new Set(ragCases.map((bug) => bug.technologyStack || '通用案例'))];
+    ragTechnologyFilter.replaceChildren(new Option('全部', 'all'));
+    technologies.forEach((technology) => ragTechnologyFilter.append(new Option(technology, technology)));
+    ragTechnologyFilter.value = technologies.includes(selectedTechnology) ? selectedTechnology : 'all';
     renderRagCases();
   } catch (error) {
     if (requestEpoch !== ragLoadEpoch) return;
@@ -2340,6 +2561,7 @@ function showRoute(route) {
 
 function renderSimpleRoute(route) {
   const user = getCurrentUser();
+  updateGlobalShell(user, { type: route });
   if (route !== 'student' || user?.role !== 'student') clearStudentDashboard();
   loginView.classList.remove('is-visible');
   studentView.classList.remove('is-visible');
@@ -2362,6 +2584,8 @@ function renderSimpleRoute(route) {
   }
   if (route === 'personal-center' && ['student', 'teacher'].includes(user?.role)) {
     personalCenterIdentity.textContent = `${user.name} · ${user.email}`;
+    const profileRoleBadge = document.querySelector('#profileRoleBadge');
+    if (profileRoleBadge) profileRoleBadge.textContent = user.role === 'teacher' ? '教师' : '学生';
     personalCenterView.classList.add('is-visible');
     void loadPersonalProfile();
     return;
@@ -2389,6 +2613,7 @@ async function resolveCurrentRoute() {
   const epoch = ++routeResolutionEpoch;
   const route = parseHashRoute();
   const user = getCurrentUser();
+  updateGlobalShell(user, route);
   if (route.type === 'invalid') {
     redirectToRoleHome('页面地址无效，已返回登录页或本角色工作台。');
     return;
@@ -2742,15 +2967,26 @@ function getTreeNodeVisualType(node, index) {
   return 'plan';
 }
 
+function updateCanvasProgress() {
+  const total = activeTreeNodes.length;
+  const completed = activeTreeNodes.filter((node) => node.status === 'completed' || node.completed === true || Boolean(node.completedAt)).length;
+  const percent = total ? Math.round((completed / total) * 100) : 0;
+  const fill = document.querySelector('.canvas-progress-total i');
+  const label = document.querySelector('.canvas-progress-total strong');
+  if (fill) fill.style.width = `${percent}%`;
+  if (label) label.textContent = `${completed}/${total}`;
+}
+
 function renderExperimentTree(nodes) {
   document.querySelectorAll('.bubble.tree-node:not(#bubble)').forEach((node) => node.remove());
   treeEdgeLayer?.remove();
   activeTreeNodes = nodes || [];
+  updateCanvasProgress();
   if (!activeTreeNodes.length) {
     bubble.classList.remove('tree-node');
     bubble.removeAttribute('data-tree-node-key');
-    bubbleX = window.innerWidth / 2;
-    bubbleY = window.innerHeight / 2;
+    bubbleX = canvasView.clientWidth / 2;
+    bubbleY = canvasView.clientHeight / 2;
     return;
   }
   treeEdgeLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2774,8 +3010,8 @@ function renderExperimentTree(nodes) {
       canvasView.append(element);
     }
   });
-  bubbleX = window.innerWidth / 2;
-  bubbleY = 150;
+  bubbleX = canvasView.clientWidth / 2;
+  bubbleY = 250;
   renderCanvas();
   const initialNode = activeTreeNodes.find((node) => !node.parentKey) || activeTreeNodes[0];
   const initialElement = canvasView.querySelector(`.bubble.tree-node[data-tree-node-key="${CSS.escape(initialNode.key)}"]`);
@@ -2850,6 +3086,7 @@ function renderExperimentCanvas(experimentId) {
   canvasView.classList.remove('is-hidden');
   closeInspector();
   document.querySelector('#currentExperimentName').textContent = data.name;
+  document.querySelector('#canvasExperimentIntro').textContent = data.description || '查看实验节点、任务与验收准则，按自己的节奏继续学习。';
   document.querySelector('.canvas-nav small').textContent = data.nodes?.find((node) => !node.parentKey)?.stage || '个人实验';
   document.querySelector('#bubble h1').textContent = data.name;
   document.querySelector('#bubble p').textContent = data.description;
@@ -3730,6 +3967,8 @@ function renderPersonalExperiment(item) {
   const isStudent = getCurrentUser()?.role === 'student';
   const row = document.createElement('div');
   row.className = 'experiment-row';
+  row.dataset.technology = item.technologyStack || item.technology || 'all';
+  row.dataset.difficulty = item.difficulty || 'all';
 
   const button = document.createElement('button');
   button.className = 'experiment-item experiment-link';
@@ -3738,7 +3977,11 @@ function renderPersonalExperiment(item) {
 
   const icon = document.createElement('span');
   icon.className = 'experiment-icon';
-  icon.textContent = '实验';
+  const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  glyph.setAttribute('viewBox', '0 0 24 24');
+  glyph.setAttribute('aria-hidden', 'true');
+  glyph.innerHTML = '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5zM4 5.5v12M8 7h8M8 11h8M8 15h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+  icon.append(glyph);
   const copy = document.createElement('span');
   copy.className = 'experiment-copy';
   const title = document.createElement('strong');
@@ -3748,6 +3991,19 @@ function renderPersonalExperiment(item) {
     ? (item.status === 'published' ? '已发布 · 个人实验' : '草稿 · 个人实验')
     : `${item.status === 'published' ? '已发布' : '草稿'} · 请到课程管理发布`;
   copy.append(title, status);
+  const description = document.createElement('span');
+  description.className = 'experiment-description';
+  description.textContent = item.description || item.summary || '打开实验查看学习节点、任务与验收准则。';
+  copy.append(description);
+  const tags = document.createElement('span');
+  tags.className = 'experiment-tags';
+  const tagValues = [item.technologyStack || item.technology, item.difficulty].filter((value) => typeof value === 'string' && value.trim());
+  tagValues.forEach((value) => {
+    const tag = document.createElement('span');
+    tag.textContent = value;
+    tags.append(tag);
+  });
+  if (tags.childElementCount) copy.append(tags);
   const arrow = document.createElement('span');
   arrow.className = 'experiment-arrow';
   arrow.textContent = isStudent ? '›' : '';
@@ -3797,6 +4053,8 @@ async function loadCreationDrafts(routeEpoch = routeResolutionEpoch) {
     if (routeEpoch !== routeResolutionEpoch || !Array.isArray(drafts)) return;
     creationDraftList.replaceChildren();
     if (!drafts.length) {
+      const draftMetric = document.querySelector('#libraryMetricDrafts');
+      if (draftMetric) draftMetric.textContent = '0';
       const empty = document.createElement('p');
       empty.className = 'library-state';
       empty.textContent = '目前没有未完成的实验规划。';
@@ -3806,6 +4064,8 @@ async function loadCreationDrafts(routeEpoch = routeResolutionEpoch) {
     drafts.forEach((draft) => {
       if (draft?.sessionId) creationDraftList.append(renderCreationDraft(draft));
     });
+    const draftMetric = document.querySelector('#libraryMetricDrafts');
+    if (draftMetric) draftMetric.textContent = String(drafts.length);
   } catch (error) {
     if (routeEpoch !== routeResolutionEpoch) return;
     creationDraftList.replaceChildren();
@@ -3978,6 +4238,7 @@ async function loadPersonalExperiments(routeEpoch = routeResolutionEpoch) {
       if (!ownedIds.has(recentlyOpenedExperimentIds[index])) recentlyOpenedExperimentIds.splice(index, 1);
     }
     personalExperimentList.replaceChildren();
+    refreshLibraryFilterOptions(items);
     if (!items.length) {
       setLibraryState('还没有个人实验。点击“创建实验”，完成确认后就会保存在这里。', { routeEpoch });
     } else {
@@ -4019,12 +4280,47 @@ function updateLibraryCount() {
   const libraryCount = document.querySelector('.library-count');
   if (libraryCount) libraryCount.textContent = `${totalExperiments} 个实验`;
   if (sidebarExperimentCount) sidebarExperimentCount.textContent = totalExperiments;
+  const metricTotal = document.querySelector('#libraryMetricTotal');
+  const metricRecent = document.querySelector('#libraryMetricRecent');
+  if (metricTotal) metricTotal.textContent = String(totalExperiments);
+  if (metricRecent) metricRecent.textContent = String(recentlyOpenedExperimentIds.length);
   const countLabel = document.querySelector('.folder-card .folder-count');
   if (countLabel) countLabel.textContent = `${totalExperiments} 个实验`;
 }
 
+function filterLibraryExperiments() {
+  const query = document.querySelector('#librarySearchInput')?.value.trim().toLocaleLowerCase() || '';
+  const technology = document.querySelector('#libraryTechnologyFilter')?.value || 'all';
+  const difficulty = document.querySelector('#libraryDifficultyFilter')?.value || 'all';
+  document.querySelectorAll('#personalExperimentList .experiment-row').forEach((row) => {
+    const matchesText = !query || row.textContent.toLocaleLowerCase().includes(query);
+    const matchesTechnology = technology === 'all' || row.dataset.technology === technology;
+    const matchesDifficulty = difficulty === 'all' || row.dataset.difficulty === difficulty;
+    row.hidden = !(matchesText && matchesTechnology && matchesDifficulty);
+  });
+}
+
+function refreshLibraryFilterOptions(items) {
+  const technologyFilter = document.querySelector('#libraryTechnologyFilter');
+  const difficultyFilter = document.querySelector('#libraryDifficultyFilter');
+  if (!technologyFilter || !difficultyFilter) return;
+  const technologies = [...new Set(items.map((item) => item.technologyStack || item.technology).filter(Boolean))];
+  const difficulties = [...new Set(items.map((item) => item.difficulty).filter(Boolean))];
+  technologyFilter.replaceChildren(new Option('全部', 'all'), ...technologies.map((value) => new Option(value, value)));
+  difficultyFilter.replaceChildren(new Option('全部', 'all'), ...difficulties.map((value) => new Option(value, value)));
+}
+
 libraryOverviewButton.addEventListener('click', () => {
   libraryMainColumn.scrollTo({ top: 0, behavior: 'smooth' });
+});
+document.querySelector('#librarySearchInput')?.addEventListener('input', filterLibraryExperiments);
+document.querySelector('#libraryTechnologyFilter')?.addEventListener('change', filterLibraryExperiments);
+document.querySelector('#libraryDifficultyFilter')?.addEventListener('change', filterLibraryExperiments);
+document.querySelector('#libraryResetFilters')?.addEventListener('click', () => {
+  document.querySelector('#librarySearchInput').value = '';
+  document.querySelector('#libraryTechnologyFilter').value = 'all';
+  document.querySelector('#libraryDifficultyFilter').value = 'all';
+  filterLibraryExperiments();
 });
 
 openExperimentButtons.forEach((button) => {
