@@ -269,12 +269,12 @@
     </aside>
     <section class="rag-content">
       <div class="rag-heading">
-        <div><p class="dashboard-eyebrow">软件工程知识库</p><h1 id="ragTitle">知识检索</h1><p>浏览已审核的故障案例，或查看检索流程示意。</p></div>
-        <span class="rag-demo-badge">前端演示 · 不连接实时检索</span>
+        <div><p class="dashboard-eyebrow">软件工程知识库</p><h1 id="ragTitle">知识检索</h1><p>按实验查看已审核案例，并从该实验的记忆池检索相似问题。</p></div>
+        <span class="rag-demo-badge">实时 RAG 检索</span>
       </div>
       <div class="rag-tabs" role="tablist" aria-label="知识检索页面">
-        <button id="ragCasesTab" class="rag-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="ragCasesPanel">知识案例库</button>
-        <button id="ragDemoTab" class="rag-tab" type="button" role="tab" aria-selected="false" aria-controls="ragDemoPanel">检索流程演示</button>
+        <button id="ragCasesTab" class="rag-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="ragCasesPanel">案例仓库</button>
+        <button id="ragDemoTab" class="rag-tab" type="button" role="tab" aria-selected="false" aria-controls="ragDemoPanel">RAG 检索</button>
       </div>
       <section id="ragCasesPanel" class="rag-panel" role="tabpanel" aria-labelledby="ragCasesTab">
         <div class="rag-toolbar">
@@ -291,10 +291,16 @@
         </div>
       </section>
       <section id="ragDemoPanel" class="rag-panel rag-demo-panel" role="tabpanel" aria-labelledby="ragDemoTab" hidden>
-        <div class="rag-demo-intro"><div><p class="dashboard-eyebrow">界面流程预览</p><h2>一次检索如何找到相关案例</h2><p>此区域只展示前端流程和示例内容，不会调用真实向量检索，也不代表线上匹配结果。</p></div><span class="rag-demo-badge">示例数据</span></div>
-        <div class="rag-demo-query"><label for="ragDemoQuery">示例问题</label><div><input id="ragDemoQuery" value="Spring Boot 启动时提示端口已被占用，如何处理？" /><button id="ragDemoRunButton" class="primary-action" type="button">播放流程</button></div></div>
-        <ol class="rag-pipeline" aria-label="检索流程示意"><li><span>01</span><strong>整理问题</strong><small>提取技术栈与错误线索</small></li><li><span>02</span><strong>查找候选案例</strong><small>从当前可见案例中筛选</small></li><li><span>03</span><strong>展示来源片段</strong><small>标明案例与索引状态</small></li></ol>
-        <div id="ragDemoResults" class="rag-demo-results"><p class="rag-empty-state">点击“播放流程”查看示例步骤。</p></div>
+        <div class="rag-demo-intro"><div><p class="dashboard-eyebrow">实验专属记忆池</p><h2>用真实问题检索相似 Bug</h2><p>查询文本经本地 Embedding 服务向量化，Chroma 在所选实验范围内召回候选，再由 MySQL 校验审核状态和访问权限。</p></div><span class="rag-demo-badge">已审核案例</span></div>
+        <div class="rag-demo-query">
+          <label for="ragExperimentSelect">实验记忆池</label>
+          <select id="ragExperimentSelect"><option value="">正在读取可访问实验…</option></select>
+          <label for="ragDemoQuery">描述你遇到的问题</label>
+          <div><input id="ragDemoQuery" maxlength="4000" placeholder="例如：启动 Django 时提示 8000 端口已被占用" /><button id="ragDemoRunButton" class="primary-action" type="button">向量检索</button></div>
+        </div>
+        <ol class="rag-pipeline" aria-label="真实检索步骤"><li><span>01</span><strong>问题向量化</strong><small>Embedding 服务生成查询向量</small></li><li><span>02</span><strong>实验范围召回</strong><small>Chroma 仅检索所选实验池</small></li><li><span>03</span><strong>权限复核</strong><small>MySQL 确认已审核且可见</small></li></ol>
+        <p id="ragSearchStatus" class="form-message" role="status" aria-live="polite"></p>
+        <div id="ragDemoResults" class="rag-demo-results"><p class="rag-empty-state">选择实验并输入问题，开始真实 RAG 检索。</p></div>
       </section>
     </section>
   </div>

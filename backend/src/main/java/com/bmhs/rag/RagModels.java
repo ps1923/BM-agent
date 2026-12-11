@@ -2,6 +2,10 @@ package com.bmhs.rag;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 
 import java.time.Instant;
 import java.util.List;
@@ -39,6 +43,14 @@ public final class RagModels {
                                double distance) {}
 
     public record RagSearchResult(boolean available, List<RagReference> references) {}
+
+    public record RagSearchRequest(@NotNull @Positive Long experimentId,
+                                   @NotBlank @Size(max = 4000) String query,
+                                   @Positive Long nodeId,
+                                   @Size(max = 100) String technologyStack,
+                                   @Min(1) @Max(10) Integer limit) {}
+
+    public record RagExperimentView(long id, String name, Long courseId) {}
 
     public record ChromaHit(String id, double distance) {}
 

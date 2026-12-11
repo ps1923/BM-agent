@@ -67,11 +67,93 @@ public class BugRepository {
                        b.chroma_document_id, b.created_at, b.updated_at
                 FROM bug_cases b
                 WHERE b.student_id = ?
-                   OR (b.status = 'approved' AND b.course_id IN (
-                       SELECT cm.course_id FROM course_members cm
-                       WHERE cm.student_id = ? AND cm.status = 'active'))
+                   OR (b.status = 'approved' AND EXISTS (
+                       SELECT 1 FROM course_experiment_assignments a
+                       JOIN courses c ON c.id = a.course_id AND c.status = 'active'
+                       JOIN course_members m ON m.course_id = c.id AND m.student_id = ? AND m.status = 'active'
+                       WHERE a.experiment_id = b.experiment_id AND a.status = 'published'))
                 ORDER BY b.updated_at DESC
                 """, this::toView, studentId, studentId);
+    }
+
+    public List<RagModels.RagExperimentView> findRagExperimentsForStudent(long studentId) {
+        return jdbc.query("""
+                SELECT DISTINCT e.id, e.name,
+                  (SELECT MIN(a.course_id) FROM course_experiment_assignments a
+                   JOIN course_members m ON m.course_id = a.course_id AND m.student_id = ? AND m.status = 'active'
+                   JOIN courses c ON c.id = a.course_id AND c.status = 'active'
+                   WHERE a.experiment_id = e.id AND a.status = 'published') AS course_id
+                FROM experiments e
+                WHERE e.status <> 'archived' AND (
+                  e.creator_id = ? OR EXISTS (
+                    SELECT 1 FROM course_experiment_assignments a
+                    JOIN course_members m ON m.course_id = a.course_id AND m.student_id = ? AND m.status = 'active'
+                    JOIN courses c ON c.id = a.course_id AND c.status = 'active'
+                    WHERE a.experiment_id = e.id AND a.status = 'published'
+                  )
+                ) ORDER BY e.name, e.id
+                """, (rs, rowNum) -> new RagModels.RagExperimentView(
+                rs.getLong("id"), rs.getString("name"), rs.getObject("course_id", Long.class)),
+                studentId, studentId, studentId);
+    }
+
+    public List<RagModels.RagExperimentView> findRagExperimentsForTeacher(long teacherId) {
+        return jdbc.query("""
+                SELECT DISTINCT e.id, e.name,
+                  (SELECT MIN(a.course_id) FROM course_experiment_assignments a
+                   JOIN courses c ON c.id = a.course_id AND c.teacher_id = ? AND c.status = 'active'
+                   WHERE a.experiment_id = e.id AND a.status = 'published') AS course_id
+                FROM experiments e
+                WHERE e.status <> 'archived' AND (
+                  EXISTS (SELECT 1 FROM course_experiment_assignments a
+                    JOIN courses c ON c.id = a.course_id AND c.teacher_id = ? AND c.status = 'active'
+                    WHERE a.experiment_id = e.id AND a.status = 'published') OR
+                  (NOT EXISTS (SELECT 1 FROM course_experiment_assignments a
+                    WHERE a.experiment_id = e.id AND a.status = 'published') AND EXISTS (
+                    SELECT 1 FROM experiment_reviewers er
+                    JOIN courses c ON c.id = er.course_id AND c.teacher_id = ? AND c.status = 'active'
+                    JOIN course_members m ON m.course_id = c.id AND m.status = 'active'
+                    WHERE er.experiment_id = e.id AND er.teacher_id = ? AND e.creator_id = m.student_id
+                  ))
+                ) ORDER BY e.name, e.id
+                """, (rs, rowNum) -> new RagModels.RagExperimentView(
+                rs.getLong("id"), rs.getString("name"), rs.getObject("course_id", Long.class)),
+                teacherId, teacherId, teacherId, teacherId);
+    }
+
+    public void assertStudentCanAccessExperiment(long studentId, long experimentId) {
+        Integer found = jdbc.query("""
+                SELECT 1 FROM experiments e WHERE e.id = ? AND e.status <> 'archived' AND (
+                  e.creator_id = ? OR EXISTS (
+                    SELECT 1 FROM course_experiment_assignments a
+                    JOIN courses c ON c.id = a.course_id AND c.status = 'active'
+                    JOIN course_members m ON m.course_id = c.id AND m.student_id = ? AND m.status = 'active'
+                    WHERE a.experiment_id = e.id AND a.status = 'published'
+                  )
+                )
+                """, rs -> rs.next() ? 1 : null, experimentId, studentId, studentId);
+        if (found == null) throw new ApiException(HttpStatus.FORBIDDEN, "EXPERIMENT_FORBIDDEN", "无权检索该实验的 Bug 记忆");
+    }
+
+    public void assertNodeBelongsToExperiment(long nodeId, long experimentId) {
+        if (!nodeBelongs(experimentId, nodeId)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "NODE_NOT_IN_EXPERIMENT", "所选节点不属于该实验");
+        }
+    }
+
+    public void assertTeacherCanSearchExperiment(long teacherId, long experimentId) {
+        assertTeacherCanReviewExperiment(teacherId, experimentId, null);
+    }
+
+    public RagModels.BugCaseView findApprovedForExperimentAsTeacher(long bugCaseId, long experimentId) {
+        List<RagModels.BugCaseView> rows = jdbc.query("""
+                SELECT id, experiment_id, run_id, node_id, course_id, student_id,
+                       title, problem, solution, technology_stack, status, visibility, vector_status,
+                       chroma_document_id, created_at, updated_at
+                FROM bug_cases WHERE id = ? AND experiment_id = ? AND status = 'approved'
+                """, this::toView, bugCaseId, experimentId);
+        if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "BUG_CASE_NOT_FOUND", "实验记忆不存在或未审核");
+        return rows.get(0);
     }
 
     public List<RagModels.BugCaseView> findForTeacher(long teacherId, long courseId) {
@@ -103,23 +185,24 @@ public class BugRepository {
                        b.chroma_document_id, b.created_at, b.updated_at
                 FROM bug_cases b
                 WHERE b.id = ? AND (b.student_id = ? OR
-                  (b.status = 'approved' AND b.course_id IN
-                    (SELECT cm.course_id FROM course_members cm WHERE cm.student_id = ? AND cm.status = 'active')))
+                  (b.status = 'approved' AND EXISTS (
+                    SELECT 1 FROM course_experiment_assignments a
+                    JOIN courses c ON c.id = a.course_id AND c.status = 'active'
+                    JOIN course_members m ON m.course_id = c.id AND m.student_id = ? AND m.status = 'active'
+                    WHERE a.experiment_id = b.experiment_id AND a.status = 'published')))
                 """, this::toView, bugCaseId, studentId, studentId);
         if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "BUG_CASE_NOT_FOUND", "Bug 案例不存在或无权访问");
         return rows.get(0);
     }
 
-    public RagModels.BugCaseView findApprovedForExperiment(long bugCaseId, long studentId, long experimentId) {
+    public RagModels.BugCaseView findApprovedForExperiment(long bugCaseId, long experimentId) {
         List<RagModels.BugCaseView> rows = jdbc.query("""
                 SELECT b.id, b.experiment_id, b.run_id, b.node_id, b.course_id, b.student_id,
                        b.title, b.problem, b.solution, b.technology_stack, b.status, b.visibility, b.vector_status,
                        b.chroma_document_id, b.created_at, b.updated_at
                 FROM bug_cases b
                 WHERE b.id = ? AND b.experiment_id = ? AND b.status = 'approved'
-                  AND EXISTS (SELECT 1 FROM experiment_runs r
-                              WHERE r.experiment_id = b.experiment_id AND r.student_id = ?)
-                """, this::toView, bugCaseId, experimentId, studentId);
+                """, this::toView, bugCaseId, experimentId);
         if (rows.isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "BUG_CASE_NOT_FOUND", "实验记忆不存在或无权访问");
         }

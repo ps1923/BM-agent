@@ -132,6 +132,34 @@ public class RagService {
         return searchForExperiment(studentId, experimentId, nodeId, technologyStack, query, 3);
     }
 
+    public RagModels.RagSearchResult searchForTeacherExperiment(long experimentId, Long nodeId,
+                                                                 String technologyStack, String query, int limit) {
+        int resultLimit = Math.max(1, Math.min(limit, 10));
+        try {
+            List<RagModels.ChromaHit> hits = chromaClient.queryByExperiment(embeddingClient.embed(query), null,
+                    experimentId, nodeId, technologyStack, MAX_CANDIDATES);
+            List<RagModels.RagReference> references = new ArrayList<>();
+            for (RagModels.ChromaHit hit : hits) {
+                if (!Double.isFinite(hit.distance()) || hit.distance() > maxDistance || !hit.id().startsWith("bug-")) continue;
+                try {
+                    long bugId = Long.parseLong(hit.id().substring(4));
+                    RagModels.BugCaseView bug = bugRepository.findApprovedForExperimentAsTeacher(bugId, experimentId);
+                    boolean nodeCompatible = nodeId == null || bug.nodeId() == null || nodeId.equals(bug.nodeId());
+                    boolean stackCompatible = technologyStack == null || technologyStack.isBlank()
+                            || bug.technologyStack() == null || technologyStack.equalsIgnoreCase(bug.technologyStack());
+                    if (nodeCompatible && stackCompatible) {
+                        references.add(new RagModels.RagReference(bug.id(), bug.title(), bug.problem(), bug.solution(), hit.distance()));
+                    }
+                } catch (NumberFormatException | ApiException ignored) {
+                    // MySQL is authoritative; stale, malformed, and out-of-scope vector hits are discarded.
+                }
+            }
+            return new RagModels.RagSearchResult(true, List.copyOf(references.stream().limit(resultLimit).toList()));
+        } catch (ApiException exception) {
+            return new RagModels.RagSearchResult(false, List.of());
+        }
+    }
+
     public RagModels.RagSearchResult searchForExperiment(long studentId, long experimentId, Long nodeId,
                                                           String technologyStack, String query, int limit) {
         int resultLimit = Math.max(1, Math.min(limit, 10));
@@ -144,7 +172,7 @@ public class RagService {
                 if (!hit.id().startsWith("bug-")) continue;
                 try {
                     long bugId = Long.parseLong(hit.id().substring(4));
-                    RagModels.BugCaseView bug = bugRepository.findApprovedForExperiment(bugId, studentId, experimentId);
+                    RagModels.BugCaseView bug = bugRepository.findApprovedForExperiment(bugId, experimentId);
                     boolean nodeCompatible = nodeId == null || bug.nodeId() == null || nodeId.equals(bug.nodeId());
                     boolean stackCompatible = technologyStack == null || technologyStack.isBlank()
                             || bug.technologyStack() == null || technologyStack.equalsIgnoreCase(bug.technologyStack());

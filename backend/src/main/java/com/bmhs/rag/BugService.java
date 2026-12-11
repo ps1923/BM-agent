@@ -56,6 +56,32 @@ public class BugService {
         return repository.findForExperimentForTeacher(user.id(), experimentId);
     }
 
+    public List<RagModels.RagExperimentView> ragExperiments(AuthenticatedUser user) {
+        if ("student".equals(user.role())) return repository.findRagExperimentsForStudent(user.id());
+        if ("teacher".equals(user.role())) return repository.findRagExperimentsForTeacher(user.id());
+        throw new ApiException(HttpStatus.FORBIDDEN, "ROLE_FORBIDDEN", "当前角色不能访问 Bug 知识库");
+    }
+
+    public RagModels.RagSearchResult searchRag(AuthenticatedUser user, RagModels.RagSearchRequest request) {
+        long experimentId = request.experimentId();
+        Long nodeId = request.nodeId();
+        String query = request.query().trim();
+        int limit = request.limit() == null ? 3 : request.limit();
+        if ("student".equals(user.role())) {
+            repository.assertStudentCanAccessExperiment(user.id(), experimentId);
+            if (nodeId != null) repository.assertNodeBelongsToExperiment(nodeId, experimentId);
+            return ragService.searchForExperiment(user.id(), experimentId, nodeId,
+                    request.technologyStack(), query, limit);
+        }
+        if ("teacher".equals(user.role())) {
+            repository.assertTeacherCanSearchExperiment(user.id(), experimentId);
+            if (nodeId != null) repository.assertNodeBelongsToExperiment(nodeId, experimentId);
+            return ragService.searchForTeacherExperiment(experimentId, nodeId,
+                    request.technologyStack(), query, limit);
+        }
+        throw new ApiException(HttpStatus.FORBIDDEN, "ROLE_FORBIDDEN", "当前角色不能检索 Bug 知识库");
+    }
+
 
     private void requireRole(AuthenticatedUser user, String role) {
         AuthContext.requireRole(user, role);

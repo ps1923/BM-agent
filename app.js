@@ -80,6 +80,8 @@ const ragDemoPanel = document.querySelector('#ragDemoPanel');
 const ragDemoQuery = document.querySelector('#ragDemoQuery');
 const ragDemoRunButton = document.querySelector('#ragDemoRunButton');
 const ragDemoResults = document.querySelector('#ragDemoResults');
+const ragExperimentSelect = document.querySelector('#ragExperimentSelect');
+const ragSearchStatus = document.querySelector('#ragSearchStatus');
 const libraryRagButton = document.querySelector('#libraryRagButton');
 const studentKnowledgeButton = document.querySelector('#studentKnowledgeButton');
 const teacherKnowledgeButton = document.querySelector('#teacherKnowledgeButton');
@@ -540,7 +542,13 @@ ragRefreshButton.addEventListener('click', () => void loadRagCases());
 ragCourseFilter.addEventListener('change', () => void loadRagCases());
 ragCasesTab.addEventListener('click', () => switchRagTab(false));
 ragDemoTab.addEventListener('click', () => switchRagTab(true));
-ragDemoRunButton.addEventListener('click', playRagDemo);
+ragDemoRunButton.addEventListener('click', () => void searchRagKnowledge());
+ragDemoQuery.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    void searchRagKnowledge();
+  }
+});
 teacherPersonalCenterButton.addEventListener('click', () => navigateTo({ type: 'personal-center' }));
 libraryPersonalCenterButton.addEventListener('click', () => navigateTo({ type: 'personal-center' }));
 personalCenterBackButton.addEventListener('click', () => navigateTo({ type: getCurrentUser()?.role || 'login' }));
@@ -1712,7 +1720,9 @@ async function renderTeacherDashboard() {
 
 
 let ragCases = [];
+let ragExperiments = [];
 let ragLoadEpoch = 0;
+let ragSearchEpoch = 0;
 
 function clearRagPanels() {
   ragCaseList.replaceChildren();
@@ -1737,7 +1747,7 @@ function ragVisibleCases() {
     const [indexLabel] = ragIndexLabel(bug.vectorStatus);
     if (filter === 'indexed' && bug.vectorStatus !== 'indexed') return false;
     if (filter === 'failed' && bug.vectorStatus !== 'failed') return false;
-    if (filter === 'pending' && bug.vectorStatus !== 'pending' && bug.vectorStatus !== 'indexing') return false;
+    if (filter === 'pending' && !['pending', 'indexing', 'not_indexed'].includes(bug.vectorStatus)) return false;
     const haystack = [bug.title, bug.problem, bug.solution, bug.technologyStack, indexLabel]
       .filter(Boolean).join(' ').toLocaleLowerCase();
     return !query || haystack.includes(query);
@@ -1789,9 +1799,26 @@ function renderRagCases() {
     ragCaseList.append(empty);
     return;
   }
-  visible.forEach((bug, index) => {
+  const groups = new Map();
+  visible.forEach((bug) => {
+    const key = String(bug.experimentId ?? 'unknown');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(bug);
+  });
+  let selectedCase = null;
+  groups.forEach((bugs, experimentId) => {
+    const experiment = ragExperiments.find((item) => String(item.id) === experimentId);
+    const folder = document.createElement('section');
+    folder.className = 'rag-experiment-folder';
+    const folderHeading = document.createElement('h2');
+    folderHeading.textContent = experiment?.name || `实验 ${experimentId}`;
+    const folderMeta = document.createElement('span');
+    folderMeta.textContent = `${bugs.length} 个案例`;
+    folderHeading.append(folderMeta);
+    folder.append(folderHeading);
+    bugs.forEach((bug) => {
     const card = document.createElement('button');
-    card.className = `rag-case-card${index === 0 ? ' is-selected' : ''}`;
+    card.className = `rag-case-card${ragCaseList.querySelector('.rag-case-card') ? '' : ' is-selected'}`;
     card.type = 'button';
     const head = document.createElement('div');
     head.className = 'rag-case-card-head';
@@ -1818,9 +1845,34 @@ function renderRagCases() {
       card.classList.add('is-selected');
       renderRagCaseDetail(bug);
     });
-    ragCaseList.append(card);
+    folder.append(card);
+    if (!selectedCase) selectedCase = bug;
+    });
+    ragCaseList.append(folder);
   });
-  renderRagCaseDetail(visible[0]);
+  if (selectedCase) renderRagCaseDetail(selectedCase);
+}
+
+async function loadRagExperiments(selectedExperimentId = '') {
+  const experiments = await apiRequest('/bugs/rag/experiments', { method: 'GET' });
+  ragExperiments = Array.isArray(experiments) ? experiments : [];
+  ragExperimentSelect.replaceChildren();
+  if (!ragExperiments.length) {
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = '当前没有可访问的实验记忆池';
+    ragExperimentSelect.append(empty);
+    return;
+  }
+  ragExperiments.forEach((experiment) => {
+    const option = document.createElement('option');
+    option.value = String(experiment.id);
+    option.textContent = experiment.name || `实验 ${experiment.id}`;
+    ragExperimentSelect.append(option);
+  });
+  if (selectedExperimentId && [...ragExperimentSelect.options].some((option) => option.value === String(selectedExperimentId))) {
+    ragExperimentSelect.value = String(selectedExperimentId);
+  }
 }
 
 async function loadRagCases() {
@@ -1832,6 +1884,9 @@ async function loadRagCases() {
   ragCaseCount.textContent = '正在读取案例…';
   ragCaseList.replaceChildren();
   try {
+    const selectedExperimentId = ragExperimentSelect.value;
+    await loadRagExperiments(selectedExperimentId);
+    if (requestEpoch !== ragLoadEpoch) return;
     let path = '/bugs';
     if (user.role === 'teacher') {
       ragRoleBadge.textContent = '教师视角';
@@ -1886,42 +1941,82 @@ function switchRagTab(showDemo) {
   ragDemoTab.setAttribute('aria-selected', String(showDemo));
 }
 
-function playRagDemo() {
-  const query = ragDemoQuery.value.trim().toLocaleLowerCase();
+async function searchRagKnowledge() {
+  const requestEpoch = ++ragSearchEpoch;
+  const query = ragDemoQuery.value.trim();
+  const experimentId = ragExperimentSelect.value;
   ragDemoResults.replaceChildren();
-  const note = document.createElement('p');
-  note.className = 'rag-demo-note';
-  note.textContent = '本地关键词筛选示意，不是向量检索结果。';
-  ragDemoResults.append(note);
+  ragSearchStatus.textContent = '';
+  ragSearchStatus.classList.remove('is-error');
   if (!query) {
-    const empty = document.createElement('p');
-    empty.className = 'rag-empty-state';
-    empty.textContent = '请输入一段示例问题。';
-    ragDemoResults.append(empty);
+    ragSearchStatus.textContent = '请先描述你遇到的问题。';
     return;
   }
-  const keywords = query.split(/[\s，。？?、：:]+/).filter((word) => word.length > 1);
-  const results = ragCases.filter((bug) => {
-    const content = [bug.title, bug.problem, bug.solution, bug.technologyStack].filter(Boolean).join(' ').toLocaleLowerCase();
-    return keywords.some((word) => content.includes(word));
-  }).slice(0, 3);
-  if (!results.length) {
-    const empty = document.createElement('p');
-    empty.className = 'rag-empty-state';
-    empty.textContent = ragCases.length ? '当前案例中没有找到文字相符项。' : '当前账号暂无可用于演示的案例。';
-    ragDemoResults.append(empty);
+  if (!experimentId) {
+    ragSearchStatus.textContent = '请先选择一个可访问的实验记忆池。';
     return;
   }
-  results.forEach((bug) => {
-    const row = document.createElement('article');
-    row.className = 'rag-demo-result';
-    const title = document.createElement('strong');
-    title.textContent = bug.title || '未命名案例';
-    const body = document.createElement('p');
-    body.textContent = bug.problem || bug.solution || '暂无案例摘要。';
-    row.append(title, body);
-    ragDemoResults.append(row);
-  });
+  ragDemoRunButton.disabled = true;
+  ragDemoRunButton.textContent = '正在检索…';
+  const loading = document.createElement('p');
+  loading.className = 'rag-empty-state';
+  loading.textContent = '正在生成查询向量并检索已审核案例…';
+  ragDemoResults.append(loading);
+  try {
+    const result = await apiRequest('/bugs/search', {
+      method: 'POST',
+      body: JSON.stringify({ experimentId: Number(experimentId), query, limit: 3 }),
+    });
+    if (requestEpoch !== ragSearchEpoch) return;
+    ragDemoResults.replaceChildren();
+    if (!result?.available) {
+      ragSearchStatus.classList.add('is-error');
+      ragSearchStatus.textContent = 'RAG 检索服务暂不可用。请检查 Embedding 与 Chroma 服务状态后重试。';
+      return;
+    }
+    const results = Array.isArray(result.references) ? result.references : [];
+    ragSearchStatus.textContent = results.length
+      ? `在“${ragExperimentSelect.selectedOptions[0]?.textContent || '所选实验'}”记忆池中找到 ${results.length} 条审核通过的候选案例。`
+      : '检索已完成，但该实验记忆池中没有达到相关度阈值的审核案例。';
+    if (!results.length) {
+      const empty = document.createElement('p');
+      empty.className = 'rag-empty-state';
+      empty.textContent = '暂时没有可复用的相似 Bug。你可以尝试补充错误信息，或在案例仓库查看该实验已有记录。';
+      ragDemoResults.append(empty);
+      return;
+    }
+    results.forEach((bug, index) => {
+      const row = document.createElement('article');
+      row.className = 'rag-demo-result';
+      const head = document.createElement('div');
+      head.className = 'rag-case-card-head';
+      const title = document.createElement('strong');
+      title.textContent = bug.title || `相关案例 ${index + 1}`;
+      const distance = document.createElement('span');
+      distance.className = 'rag-index-status is-ready';
+      distance.textContent = `匹配距离 ${Number(bug.distance).toFixed(3)}（越低越相近）`;
+      head.append(title, distance);
+      const problemLabel = document.createElement('h3');
+      problemLabel.textContent = '问题现象';
+      const problem = document.createElement('p');
+      problem.textContent = bug.problem || '无问题描述';
+      const solutionLabel = document.createElement('h3');
+      solutionLabel.textContent = '已验证解决方法';
+      const solution = document.createElement('p');
+      solution.textContent = bug.solution || '该案例未记录解决方法。';
+      row.append(head, problemLabel, problem, solutionLabel, solution);
+      ragDemoResults.append(row);
+    });
+  } catch (error) {
+    if (requestEpoch !== ragSearchEpoch) return;
+    ragSearchStatus.classList.add('is-error');
+    ragSearchStatus.textContent = error.message || 'RAG 检索失败，请稍后重试。';
+  } finally {
+    if (requestEpoch === ragSearchEpoch) {
+      ragDemoRunButton.disabled = false;
+      ragDemoRunButton.textContent = '向量检索';
+    }
+  }
 }
 
 function hideProtectedViews() {

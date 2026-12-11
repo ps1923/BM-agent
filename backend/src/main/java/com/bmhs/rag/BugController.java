@@ -38,6 +38,17 @@ public class BugController {
         return ResponseEntity.ok(service.list(user, courseId));
     }
 
+    @GetMapping("/bugs/rag/experiments")
+    public ResponseEntity<?> ragExperiments(AuthenticatedUser user) {
+        return ResponseEntity.ok().header("Cache-Control", "no-store").body(service.ragExperiments(user));
+    }
+
+    @PostMapping("/bugs/search")
+    public ResponseEntity<RagModels.RagSearchResult> search(@Valid @RequestBody RagModels.RagSearchRequest request,
+                                                             AuthenticatedUser user) {
+        return ResponseEntity.ok().header("Cache-Control", "no-store").body(service.searchRag(user, request));
+    }
+
     @GetMapping("/teacher/experiments/{experimentId:\\d+}/bugs")
     public ResponseEntity<?> listForExperiment(@PathVariable long experimentId, AuthenticatedUser user) {
         return ResponseEntity.ok(service.listForExperiment(user, experimentId));
