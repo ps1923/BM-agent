@@ -1483,3 +1483,132 @@ input::placeholder, textarea::placeholder { color: #9aa6bc; }
   .experiment-copy strong { font-size: 12px; }
   .experiment-copy small { font-size: 9px; }
 }
+
+/* Glass icon family for the experiment library; retain the existing blue palette. */
+.library-brand-mark {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .82);
+  box-shadow: 0 8px 20px rgba(82, 111, 242, .2), inset 0 1px 0 rgba(255, 255, 255, .46);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+.library-brand-mark::after {
+  position: absolute;
+  inset: 1px 1px 55%;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .42), transparent);
+  content: "";
+  pointer-events: none;
+}
+.library-brand-mark svg {
+  position: relative;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 1px 1px rgba(40, 55, 110, .16));
+}
+.sidebar-nav-icon {
+  position: relative;
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .88);
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .88), rgba(226, 234, 255, .46));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .96), 0 4px 10px rgba(62, 83, 135, .06);
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+}
+.sidebar-nav-icon svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+.sidebar-nav-item:hover .sidebar-nav-icon,
+.sidebar-nav-item.is-active .sidebar-nav-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .98), 0 6px 14px rgba(82, 111, 242, .11);
+}
+.recent-sequence, .folder-icon, .experiment-icon, .creation-draft-icon {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .9);
+  background: linear-gradient(145deg, rgba(255, 255, 255, .88), rgba(225, 233, 255, .5));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .98), inset 0 0 0 1px rgba(135, 157, 217, .1), 0 7px 16px rgba(62, 83, 135, .07);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+}
+.recent-sequence::before, .folder-icon::before, .experiment-icon::before, .creation-draft-icon::before {
+  position: absolute;
+  inset: 1px 1px 54%;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .72), transparent);
+  content: "";
+  pointer-events: none;
+}
+.library-icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+  filter: drop-shadow(0 1px 1px rgba(62, 83, 135, .1));
+}
+.recent-sequence .library-icon { width: 32px; height: 32px; }
+.folder-icon .library-icon { width: 25px; height: 25px; }
+.experiment-icon .library-icon { width: 23px; height: 23px; }
+.creation-draft-icon {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  color: #526bc8;
+}
+.creation-draft-icon .library-icon { width: 23px; height: 23px; }
+.sidebar-agent-mark {
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .96), 0 5px 12px rgba(62, 83, 135, .08);
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+}
+.experiment-item:hover .experiment-icon, .recent-item:hover .recent-sequence {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .98), 0 8px 18px rgba(82, 111, 242, .13);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 900px) and (min-width: 681px) {
+  .sidebar-nav-icon { flex-basis: 30px; width: 30px; height: 30px; }
+  .sidebar-nav-icon svg { width: 17px; height: 17px; }
+}
+@media (max-width: 680px) {
+  .sidebar-nav-icon { flex-basis: 30px; width: 30px; height: 30px; }
+  .sidebar-nav-icon svg { width: 17px; height: 17px; }
+  .recent-sequence .library-icon { width: 26px; height: 26px; }
+  .creation-draft-icon { flex-basis: 40px; width: 40px; height: 40px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar-nav-icon, .recent-sequence, .folder-icon, .experiment-icon, .creation-draft-icon, .sidebar-agent-mark {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

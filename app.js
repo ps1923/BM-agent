@@ -3725,6 +3725,35 @@ function setLibraryState(message, { isError = false, canRetry = false, routeEpoc
   }
 }
 
+function createLibraryIcon(name) {
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  const iconShapes = {
+    code: [
+      ['rect', { x: '3.5', y: '4', width: '17', height: '16', rx: '2.5' }],
+      ['path', { d: 'M4 8.5h16M9 12l-2 2 2 2m6-4 2 2-2 2m-2-5-2 6' }],
+    ],
+    draft: [
+      ['path', { d: 'M6 3.5h8l4 4V14M14 3.5v4h4M8 12h7M8 15h5' }],
+      ['path', { d: 'M7 3.5h-.5A2.5 2.5 0 0 0 4 6v12a2 2 0 0 0 2 2h6m4-1 4.5-4.5a1.4 1.4 0 0 0-2-2L12 18v2h2Z' }],
+    ],
+    recent: [
+      ['rect', { x: '4', y: '3.5', width: '16', height: '17', rx: '2.5' }],
+      ['path', { d: 'M8 8h8M8 12h5M8 16h3' }],
+    ],
+  };
+  const svg = document.createElementNS(svgNamespace, 'svg');
+  svg.classList.add('library-icon');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  (iconShapes[name] || iconShapes.code).forEach(([tagName, attributes]) => {
+    const shape = document.createElementNS(svgNamespace, tagName);
+    Object.entries(attributes).forEach(([attribute, value]) => shape.setAttribute(attribute, value));
+    svg.append(shape);
+  });
+  return svg;
+}
+
 function renderPersonalExperiment(item) {
   const experimentId = String(item.id ?? item.experimentId);
   const isStudent = getCurrentUser()?.role === 'student';
@@ -3738,7 +3767,8 @@ function renderPersonalExperiment(item) {
 
   const icon = document.createElement('span');
   icon.className = 'experiment-icon';
-  icon.textContent = '实验';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.append(createLibraryIcon('code'));
   const copy = document.createElement('span');
   copy.className = 'experiment-copy';
   const title = document.createElement('strong');
@@ -3761,6 +3791,10 @@ function renderPersonalExperiment(item) {
 function renderCreationDraft(draft) {
   const row = document.createElement('article');
   row.className = 'creation-draft-item';
+  const icon = document.createElement('span');
+  icon.className = 'creation-draft-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.append(createLibraryIcon('draft'));
   const details = document.createElement('div');
   details.className = 'creation-draft-copy';
   const title = document.createElement('strong');
@@ -3781,7 +3815,7 @@ function renderCreationDraft(draft) {
   resume.dataset.sessionId = draft.sessionId;
   resume.textContent = '继续';
   resume.addEventListener('click', () => void resumeCreationDraft(draft.sessionId));
-  row.append(details, resume);
+  row.append(icon, details, resume);
   return row;
 }
 
@@ -3941,7 +3975,8 @@ function renderRecentExperiments() {
     button.dataset.experimentId = item.id;
     const marker = document.createElement('span');
     marker.className = 'recent-sequence';
-    marker.textContent = '实验';
+    marker.setAttribute('aria-hidden', 'true');
+    marker.append(createLibraryIcon('recent'));
     const copy = document.createElement('span');
     copy.className = 'recent-copy';
     const title = document.createElement('strong');

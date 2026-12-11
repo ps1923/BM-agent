@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>学习实验 · 软件实验平台</title>
-    <link rel="stylesheet" href="styles.css?v=37" />
+    <link rel="stylesheet" href="styles.css?v=38" />
   </head>
   <body>
     <div id="routeStatus" class="route-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
@@ -95,7 +95,7 @@
           </div>
           <nav class="library-sidebar-nav" aria-label="个人实验库">
             <p class="sidebar-caption">我的空间</p>
-            <button id="libraryOverviewButton" class="sidebar-nav-item is-active" type="button" aria-current="page"><span class="sidebar-nav-icon">▦</span><span>全部实验</span><span id="sidebarExperimentCount" class="sidebar-nav-count">0</span></button>
+            <button id="libraryOverviewButton" class="sidebar-nav-item is-active" type="button" aria-current="page"><span class="sidebar-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span><span>全部实验</span><span id="sidebarExperimentCount" class="sidebar-nav-count">0</span></button>
             <button id="libraryRagButton" class="sidebar-nav-item" type="button"><span class="sidebar-nav-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m12.5 12.5 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span>知识检索</span></button>
           </nav>
           <div class="library-sidebar-footer"><img class="sidebar-agent-mark" src="assets/assistant-mascot.webp" alt="" /><div><strong>学习助手</strong><small>把想法整理成学习路径</small></div><span class="sidebar-agent-status"></span></div>
@@ -132,7 +132,7 @@
               <div class="library-section-heading"><div><p class="library-eyebrow">我的实验</p><h2 id="experimentLibraryTitle">我的实验</h2><p>你创建的实验会保存在个人空间中。</p></div></div>
               <div class="folder-grid personal-library-grid">
                 <section id="folder-personal" class="folder-card folder-card-wide" data-folder-id="personal" data-folder-name="我的实验">
-                  <div class="folder-header"><div class="folder-name"><span class="folder-icon">▰</span><div><h2>我的实验</h2><p>仅显示当前账号创建的实验</p></div></div><span class="folder-count">0 个实验</span></div>
+                  <div class="folder-header"><div class="folder-name"><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h5l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z"/><path d="M3.8 10h16.4"/></svg></span><div><h2>我的实验</h2><p>仅显示当前账号创建的实验</p></div></div><span class="folder-count">0 个实验</span></div>
                   <div id="personalExperimentList" class="experiment-list" aria-live="polite"><p class="library-state">正在读取你的实验…</p></div>
                 </section>
               </div>
@@ -309,6 +309,6 @@
     </div>
     <script src="api-config.js?v=1"></script>
     <script src="frontend-preview.js?v=1"></script>
-    <script src="app.js?v=49"></script>
+    <script src="app.js?v=50"></script>
   </body>
 </html>
