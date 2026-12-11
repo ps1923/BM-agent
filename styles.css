@@ -1510,6 +1510,13 @@ input::placeholder, textarea::placeholder { color: #9aa6bc; }
   height: 30px;
   filter: drop-shadow(0 1px 1px rgba(40, 55, 110, .16));
 }
+.library-brand-mark .library-brand-glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .sidebar-nav-icon {
   position: relative;
   display: grid;

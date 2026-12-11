@@ -3730,16 +3730,22 @@ function createLibraryIcon(name) {
   const iconShapes = {
     code: [
       ['rect', { x: '3.5', y: '4', width: '17', height: '16', rx: '2.5' }],
-      ['path', { d: 'M4 8.5h16M9 12l-2 2 2 2m6-4 2 2-2 2m-2-5-2 6' }],
+      ['path', { d: 'M4 8.5h16' }],
+      ['path', { d: 'm9 12-2 2 2 2' }],
+      ['path', { d: 'm15 12 2 2-2 2' }],
+      ['path', { d: 'm13 11-2 6' }],
     ],
     draft: [
-      ['path', { d: 'M7.5 3.5h7l4 4V13M14.5 3.5v4h4M8.5 11h6M8.5 14h3' }],
-      ['path', { d: 'M7.5 3.5H7A3 3 0 0 0 4 6.5v11a3 3 0 0 0 3 3h4.5' }],
-      ['path', { d: 'm13.5 18.5 4.2-4.2a1.35 1.35 0 0 1 1.9 1.9l-4.2 4.2-2.8.8.9-2.7Z' }],
+      ['rect', { x: '5', y: '4', width: '14', height: '17', rx: '2.5' }],
+      ['path', { d: 'M9 4.5h6' }],
+      ['path', { d: 'm8 10 1.2 1.2L11 9.5' }],
+      ['path', { d: 'M13 10h3' }],
+      ['path', { d: 'm8 15 1.2 1.2L11 14.5' }],
+      ['path', { d: 'M13 15h3' }],
     ],
     recent: [
-      ['rect', { x: '4', y: '3.5', width: '16', height: '17', rx: '2.5' }],
-      ['path', { d: 'M8 8h8M8 12h5M8 16h3' }],
+      ['circle', { cx: '12', cy: '12', r: '8.5' }],
+      ['path', { d: 'M12 7v5l3.5 2' }],
     ],
   };
   const svg = document.createElementNS(svgNamespace, 'svg');
