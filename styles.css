@@ -1342,3 +1342,144 @@ input::placeholder, textarea::placeholder { color: #9aa6bc; }
 
 .sidebar-nav-icon svg { display: block; width: 15px; height: 15px; }
 .rag-search > span:last-child svg { display: block; width: 17px; height: 17px; }
+
+/* Experiment library proportions aligned with the approved standalone preview. */
+.library-shell {
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px;
+}
+.library-sidebar {
+  height: calc(100vh - 36px);
+  padding: 22px 16px 16px;
+  border: 1px solid #e8ebef;
+  border-radius: 28px;
+}
+.library-sidebar .library-brand { gap: 14px; padding: 0 10px 8px; }
+.library-brand-mark { width: 54px; height: 54px; border-radius: 17px; font-size: 25px; }
+.library-brand strong { font-size: 18px; }
+.library-brand small { font-size: 10px; }
+.sidebar-workflow { margin: 28px 4px 25px; }
+.sidebar-caption { margin-bottom: 10px; font-size: 11px; }
+.sidebar-workflow-step { min-height: 50px; gap: 12px; }
+.sidebar-workflow-step > span { width: 32px; height: 32px; font-size: 10px; }
+.sidebar-workflow-step strong { font-size: 13px; }
+.sidebar-workflow-step small { font-size: 10px; }
+.sidebar-workflow-connector { height: 14px; margin-left: 20px; }
+.library-sidebar-nav { padding: 0 3px; }
+.sidebar-nav-item { min-height: 48px; gap: 12px; padding: 10px 12px; font-size: 13px; }
+.sidebar-nav-icon { font-size: 18px; }
+.sidebar-nav-count { min-width: 24px; height: 23px; font-size: 11px; }
+.library-sidebar-footer { gap: 11px; padding: 14px 9px 0; }
+.sidebar-agent-mark { width: 38px; height: 38px; font-size: 13px; }
+.library-sidebar-footer strong { font-size: 12px; }
+.library-sidebar-footer small { font-size: 9px; }
+.library-main-column { height: calc(100vh - 36px); }
+.library-topbar { height: 54px; padding: 0 18px; border-radius: 19px; }
+.library-breadcrumb { font-size: 13px; }
+.library-workflow { gap: 8px; }
+.library-workflow-step { gap: 7px; font-size: 11px; }
+.library-workflow-step i { width: 23px; height: 23px; font-size: 9px; }
+.library-workflow-line { width: 18px; }
+.library-account { gap: 10px; font-size: 12px; }
+.topbar-action { padding: 8px 10px; font-size: 11px; }
+.library-content { width: min(1238px, calc(100% - 24px)); padding: 20px 0 48px; }
+.library-heading { align-items: center; gap: 18px; margin-bottom: 20px; }
+.library-eyebrow { margin-bottom: 7px; font-size: 11px; }
+.library-heading h1 { max-width: 760px; font-size: clamp(26px, 2.35vw, 34px); }
+.library-heading p:last-child { margin-top: 7px; font-size: 14px; }
+.library-heading-actions { gap: 12px; }
+.library-count { font-size: 12px; }
+.create-experiment-button { height: 44px; padding: 0 16px; border-radius: 13px; font-size: 13px; }
+.create-experiment-button > span { font-size: 20px; }
+.recent-section { margin-bottom: 20px; }
+.section-title { align-items: center; margin-bottom: 10px; }
+.section-title > div > .library-eyebrow { display: none; }
+.section-title h2, .library-section-heading h2 { font-size: 18px; }
+.section-title > span { font-size: 12px; }
+.recent-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.recent-item { min-height: 122px; gap: 18px; padding: 16px 18px; border-radius: 18px; }
+.recent-sequence { width: 70px; height: 70px; border-radius: 16px; font-size: 12px; }
+.recent-copy { gap: 6px; }
+.recent-copy strong { font-size: 18px; }
+.recent-copy small { font-size: 13px; }
+.recent-continue { gap: 8px; font-size: 12px; }
+.recent-continue span { font-size: 18px; }
+.creation-drafts-section { padding-top: 2px; margin-bottom: 20px; }
+.creation-draft-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+.creation-draft-item { min-height: 112px; padding: 14px; border-radius: 18px; }
+.creation-draft-copy { gap: 7px; }
+.creation-draft-copy strong { font-size: 15px; }
+.creation-draft-copy small { font-size: 11px; }
+.creation-draft-resume { padding: 9px 12px; border-radius: 10px; font-size: 11px; }
+.library-section-heading { align-items: center; margin-bottom: 10px; }
+.library-section-heading .library-eyebrow { display: none; }
+.library-section-heading p:last-child { margin-top: 4px; font-size: 12px; }
+.folder-card, .folder-card-wide { min-height: 0; padding: 16px; border-radius: 18px; }
+.folder-header { align-items: center; }
+.folder-name { align-items: center; gap: 12px; }
+.folder-icon { width: 48px; height: 48px; border-radius: 14px; font-size: 20px; }
+.folder-name h2 { font-size: 15px; }
+.folder-name p { margin-top: 4px; font-size: 12px; }
+.folder-count { padding: 7px 10px; border-radius: 10px; font-size: 11px; }
+.experiment-list { gap: 0; margin-top: 10px; padding-top: 8px; }
+.experiment-row { gap: 8px; }
+.experiment-item { min-height: 62px; gap: 12px; padding: 8px 10px; border-radius: 12px; }
+.experiment-icon { width: 40px; height: 40px; border-radius: 12px; font-size: 11px; }
+.experiment-copy { gap: 4px; }
+.experiment-copy strong { font-size: 14px; }
+.experiment-copy small { font-size: 11px; }
+.experiment-arrow { font-size: 21px; }
+
+@media (max-width: 1250px) {
+  .library-workflow { display: none; }
+}
+
+@media (max-width: 900px) and (min-width: 681px) {
+  .library-shell { grid-template-columns: 204px minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .library-sidebar, .library-main-column { height: calc(100vh - 24px); }
+  .library-sidebar { padding: 18px 12px 14px; border-radius: 22px; }
+  .library-sidebar .library-brand { gap: 10px; padding: 0 4px 6px; }
+  .library-brand-mark { width: 44px; height: 44px; border-radius: 14px; font-size: 21px; }
+  .library-brand strong { font-size: 16px; }
+  .library-topbar { padding: 0 14px; }
+  .library-content { width: calc(100% - 24px); padding-top: 18px; }
+  .library-heading { align-items: flex-start; }
+  .library-heading h1 { font-size: clamp(24px, 3vw, 30px); }
+  .library-heading p:last-child { font-size: 12px; }
+  .creation-draft-list { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 680px) {
+  .library-shell { gap: 0; padding: 0; }
+  .library-sidebar { height: 58px; padding: 0 17px; border: 0; border-bottom: 1px solid #e8ebef; border-radius: 0; }
+  .library-sidebar .library-brand { height: 58px; gap: 10px; padding: 0; }
+  .library-brand-mark { width: 34px; height: 34px; border-radius: 10px; font-size: 17px; }
+  .library-brand strong { font-size: 13px; }
+  .library-brand small { font-size: 8px; }
+  .library-main-column { height: calc(100vh - 58px); border-radius: 0; }
+  .library-topbar { height: 48px; padding: 0 18px; border-radius: 0; }
+  .library-content { width: calc(100% - 36px); padding: 28px 0 40px; }
+  .library-heading { align-items: flex-start; gap: 15px; margin-bottom: 22px; }
+  .library-heading h1 { font-size: 24px; }
+  .library-heading p:last-child { font-size: 12px; }
+  .library-heading-actions { width: 100%; flex-wrap: wrap; }
+  .library-count { display: block; width: 100%; }
+  .recent-section { margin-bottom: 22px; }
+  .recent-item { min-height: 94px; gap: 12px; padding: 12px; border-radius: 14px; }
+  .recent-sequence { width: 54px; height: 54px; border-radius: 13px; font-size: 10px; }
+  .recent-copy strong { font-size: 15px; }
+  .recent-copy small { font-size: 11px; }
+  .creation-draft-list { grid-template-columns: 1fr; gap: 9px; }
+  .creation-draft-item { min-height: 88px; padding: 12px; border-radius: 14px; }
+  .creation-draft-copy strong { font-size: 14px; }
+  .creation-draft-copy small { font-size: 10px; }
+  .folder-card, .folder-card-wide { padding: 13px; border-radius: 14px; }
+  .folder-icon { width: 42px; height: 42px; border-radius: 12px; }
+  .folder-name h2 { font-size: 14px; }
+  .folder-name p { font-size: 10px; }
+  .experiment-item { min-height: 56px; gap: 9px; padding: 7px 6px; }
+  .experiment-icon { width: 36px; height: 36px; }
+  .experiment-copy strong { font-size: 12px; }
+  .experiment-copy small { font-size: 9px; }
+}
