@@ -1303,7 +1303,8 @@ input::placeholder, textarea::placeholder { color: #9aa6bc; }
 .rag-demo-result strong { color:#32415f; font-size:11px; }
 .rag-demo-result p { color:#74819a; font-size:10px; line-height:1.6; }
 .rag-empty-state { padding:20px; color:#8793a9; font-size:10px; text-align:center; }
-.canvas-knowledge-button, .editor-knowledge-button { position:absolute; right:18px; top:16px; z-index:6; }
+.canvas-knowledge-button { position: static; flex: 0 0 auto; margin-left: 6px; }
+.editor-knowledge-button { position:absolute; right:18px; top:16px; z-index:6; }
 .editor-knowledge-button { position:static; margin-left:0; }
 .assistant-avatar, .message-avatar, .direction-message-avatar img { image-rendering:auto; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1519,6 +1520,9 @@ input::placeholder, textarea::placeholder { color: #9aa6bc; }
   width: 36px;
   height: 36px;
 }
+.canvas-nav { gap: 12px; max-width: min(680px, calc(100vw - 36px)); }
+.canvas-nav-copy { flex: 1 1 auto; min-width: 0; }
+.canvas-nav-copy strong { overflow: hidden; max-width: min(48vw, 470px); text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) {
   .library-brand-mark .library-brand-glyph { width: 30px; height: 30px; }
 }

@@ -2718,17 +2718,43 @@ async function updateTaskCompletion(taskId, completed, button) {
 function renderTreeEdges() {
   if (!treeEdgeLayer || !activeTreeNodes.length) return;
   treeEdgeLayer.replaceChildren();
+  const canvasRect = canvasView.getBoundingClientRect();
   activeTreeNodes.filter((node) => node.parentKey).forEach((node) => {
     const child = canvasView.querySelector(`[data-tree-node-key="${CSS.escape(node.key)}"]`);
     const parent = canvasView.querySelector(`[data-tree-node-key="${CSS.escape(node.parentKey)}"]`);
     if (!child || !parent) return;
+    const parentRect = parent.getBoundingClientRect();
+    const childRect = child.getBoundingClientRect();
+    const parentCenterX = (parentRect.left + parentRect.right) / 2 - canvasRect.left;
+    const parentCenterY = (parentRect.top + parentRect.bottom) / 2 - canvasRect.top;
+    const childCenterX = (childRect.left + childRect.right) / 2 - canvasRect.left;
+    const childCenterY = (childRect.top + childRect.bottom) / 2 - canvasRect.top;
+    const deltaX = childCenterX - parentCenterX;
+    const deltaY = childCenterY - parentCenterY;
+    let startX;
+    let startY;
+    let endX;
+    let endY;
+    let path;
+    if (Math.abs(deltaY) >= Math.abs(deltaX)) {
+      const direction = deltaY >= 0 ? 1 : -1;
+      startX = parentCenterX;
+      startY = (direction > 0 ? parentRect.bottom : parentRect.top) - canvasRect.top;
+      endX = childCenterX;
+      endY = (direction > 0 ? childRect.top : childRect.bottom) - canvasRect.top;
+      const controlOffset = (endY - startY) * 0.45;
+      path = `M ${startX} ${startY} C ${startX} ${startY + controlOffset}, ${endX} ${endY - controlOffset}, ${endX} ${endY}`;
+    } else {
+      const direction = deltaX >= 0 ? 1 : -1;
+      startX = (direction > 0 ? parentRect.right : parentRect.left) - canvasRect.left;
+      startY = parentCenterY;
+      endX = (direction > 0 ? childRect.left : childRect.right) - canvasRect.left;
+      endY = childCenterY;
+      const controlOffset = (endX - startX) * 0.45;
+      path = `M ${startX} ${startY} C ${startX + controlOffset} ${startY}, ${endX - controlOffset} ${endY}, ${endX} ${endY}`;
+    }
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    const startX = Number.parseFloat(parent.style.left);
-    const startY = Number.parseFloat(parent.style.top) + 65;
-    const endX = Number.parseFloat(child.style.left);
-    const endY = Number.parseFloat(child.style.top) - 65;
-    const middleY = (startY + endY) / 2;
-    line.setAttribute('d', `M ${startX} ${startY} C ${startX} ${middleY}, ${endX} ${middleY}, ${endX} ${endY}`);
+    line.setAttribute('d', path);
     line.setAttribute('class', 'tree-edge');
     treeEdgeLayer.append(line);
   });
