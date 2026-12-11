@@ -1513,9 +1513,17 @@ input::placeholder, textarea::placeholder { color: #9aa6bc; }
 .library-brand-mark .library-brand-glyph {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.55;
+  stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+  width: 36px;
+  height: 36px;
+}
+@media (max-width: 900px) {
+  .library-brand-mark .library-brand-glyph { width: 30px; height: 30px; }
+}
+@media (max-width: 680px) {
+  .library-brand-mark .library-brand-glyph { width: 24px; height: 24px; }
 }
 .sidebar-nav-icon {
   position: relative;
