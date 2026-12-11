@@ -1631,3 +1631,76 @@ input::placeholder, textarea::placeholder { color: #9aa6bc; }
     -webkit-backdrop-filter: none;
   }
 }
+
+/* One persistent navigation shell shared by the signed-in pages. */
+body.has-global-sidebar {
+  --app-sidebar-width: 248px;
+  --app-sidebar-offset: 280px;
+}
+.global-sidebar {
+  position: fixed;
+  inset: 16px auto 16px 16px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: var(--app-sidebar-width, 248px);
+  padding: 22px 16px 16px;
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 26px;
+  color: #273653;
+  background: rgba(249,251,255,.78);
+  box-shadow: 0 18px 55px rgba(52,72,120,.1), inset 0 1px 0 rgba(255,255,255,.96);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+.global-sidebar-brand { display:flex; align-items:center; gap:12px; padding:0 4px 19px; }
+.global-brand-mark { display:grid; flex:0 0 44px; place-items:center; width:44px; height:44px; border:1px solid rgba(255,255,255,.72); border-radius:14px; color:#fff; background:linear-gradient(145deg,#7591ff,#5269db); box-shadow:0 8px 20px rgba(82,111,242,.2); }
+.global-brand-mark svg { width:31px; height:31px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.global-sidebar-brand strong, .global-sidebar-brand small, .global-user-card strong, .global-user-card small { display:block; }
+.global-sidebar-brand strong { color:#202d49; font-size:15px; font-weight:760; letter-spacing:-.03em; }
+.global-sidebar-brand small { margin-top:4px; color:#8490a7; font-size:9px; }
+.global-sidebar-caption { margin:4px 8px 11px; color:#909bb0; font-size:10px; font-weight:700; letter-spacing:.06em; }
+.global-sidebar-nav { display:grid; gap:6px; }
+.global-nav-item, .global-footer-action { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:0 12px; border:1px solid transparent; border-radius:12px; color:#65738e; background:transparent; text-align:left; font-size:12px; font-weight:650; transition:background .16s ease,color .16s ease,border-color .16s ease,transform .16s ease; }
+.global-nav-item:hover, .global-footer-action:hover { color:#405bd1; background:rgba(232,238,255,.68); }
+.global-nav-item.is-active { border-color:rgba(105,130,234,.16); color:#405bd1; background:linear-gradient(110deg,rgba(228,235,255,.96),rgba(238,241,255,.64)); box-shadow:inset 3px 0 #637df1,0 4px 14px rgba(82,111,242,.07); }
+.global-nav-icon { display:grid; flex:0 0 30px; place-items:center; width:30px; height:30px; border:1px solid rgba(174,190,226,.34); border-radius:9px; color:#6c80bd; background:rgba(255,255,255,.7); }
+.global-nav-icon svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.global-nav-item.is-active .global-nav-icon { border-color:rgba(103,128,233,.2); color:#526bd3; background:rgba(255,255,255,.88); }
+.global-sidebar-footer { display:grid; gap:5px; margin-top:auto; padding-top:13px; border-top:1px solid rgba(181,193,218,.34); }
+.global-user-card { display:flex; align-items:center; gap:10px; min-width:0; padding:8px 7px 12px; }
+.global-user-initial { display:grid; flex:0 0 34px; place-items:center; width:34px; height:34px; border:1px solid rgba(255,255,255,.94); border-radius:12px; color:#4f68ca; background:linear-gradient(145deg,rgba(226,234,255,.96),rgba(246,247,255,.78)); font-size:13px; font-weight:750; }
+.global-user-card div { min-width:0; }
+.global-user-card strong { overflow:hidden; color:#35435f; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.global-user-card small { margin-top:3px; color:#929db1; font-size:9px; }
+.global-footer-action { min-height:38px; font-size:11px; }
+.global-footer-action .global-nav-icon { width:26px; height:26px; flex-basis:26px; border:0; background:transparent; }
+body.has-global-sidebar :is(#studentView,#teacherView,#personalCenterView,#libraryView,#canvasView,#editorView) { width:calc(100vw - var(--app-sidebar-offset)); margin-left:var(--app-sidebar-offset); }
+body.has-global-sidebar #ragView { inset:0 0 0 var(--app-sidebar-offset); width:auto; height:100vh; }
+body.has-global-sidebar .dashboard-topbar { display:none; }
+body.has-global-sidebar .dashboard-content { padding-top:38px; }
+body.has-global-sidebar .library-shell { grid-template-columns:minmax(0,1fr); gap:0; width:100%; padding:16px; }
+body.has-global-sidebar .library-sidebar, body.has-global-sidebar .rag-sidebar { display:none; }
+body.has-global-sidebar .library-main-column { height:calc(100vh - 32px); }
+body.has-global-sidebar .library-account { display:none; }
+body.has-global-sidebar .canvas-knowledge-button, body.has-global-sidebar .editor-knowledge-button { display:none; }
+body.has-global-sidebar .rag-topbar { display:none; }
+body.has-global-sidebar .rag-shell { grid-template-columns:minmax(0,1fr); height:100%; }
+body.has-global-sidebar .rag-content { height:100%; padding-top:38px; }
+@media (max-width: 760px) {
+  body.has-global-sidebar { --app-sidebar-width:64px; --app-sidebar-offset:84px; }
+  .global-sidebar { inset:10px auto 10px 10px; align-items:center; padding:14px 7px 10px; border-radius:20px; }
+  .global-sidebar-brand { padding:0 0 18px; }
+  .global-sidebar-brand > div, .global-sidebar-caption, .global-nav-item > span:last-child, .global-user-card > div, .global-footer-action > span:last-child { display:none; }
+  .global-brand-mark { flex-basis:42px; width:42px; height:42px; border-radius:13px; }
+  .global-brand-mark svg { width:29px; height:29px; }
+  .global-sidebar-nav, .global-sidebar-footer { width:100%; }
+  .global-nav-item, .global-footer-action { justify-content:center; gap:0; min-height:44px; padding:0; }
+  .global-nav-icon { flex-basis:32px; width:32px; height:32px; }
+  .global-user-card { justify-content:center; padding:7px 0 10px; }
+  .global-footer-action .global-nav-icon { flex-basis:30px; width:30px; height:30px; }
+  body.has-global-sidebar .library-shell { padding:8px; }
+  body.has-global-sidebar .library-main-column { height:calc(100vh - 16px); }
+  body.has-global-sidebar .dashboard-content { width:calc(100% - 28px); padding-top:24px; }
+  body.has-global-sidebar .rag-content { padding:24px 16px 32px; }
+}

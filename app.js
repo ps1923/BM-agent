@@ -171,6 +171,17 @@ const libraryDashboardButton = document.querySelector('#libraryDashboardButton')
 const libraryPersonalCenterButton = document.querySelector('#libraryPersonalCenterButton');
 const libraryLogoutButton = document.querySelector('#libraryLogoutButton');
 const libraryAccountLabel = document.querySelector('#libraryAccountLabel');
+const globalSidebar = document.querySelector('#globalSidebar');
+const globalSidebarRole = document.querySelector('#globalSidebarRole');
+const globalNavHome = document.querySelector('#globalNavHome');
+const globalNavHomeLabel = document.querySelector('#globalNavHomeLabel');
+const globalNavLibrary = document.querySelector('#globalNavLibrary');
+const globalNavKnowledge = document.querySelector('#globalNavKnowledge');
+const globalNavProfile = document.querySelector('#globalNavProfile');
+const globalNavLogout = document.querySelector('#globalNavLogout');
+const globalUserName = document.querySelector('#globalUserName');
+const globalUserInitial = document.querySelector('#globalUserInitial');
+const globalUserRoleLabel = document.querySelector('#globalUserRoleLabel');
 const createExperimentButton = document.querySelector('#createExperimentButton');
 const createDialog = document.querySelector('#createDialog');
 const closeCreateDialog = document.querySelector('#closeCreateDialog');
@@ -510,6 +521,11 @@ personalProfileForm.addEventListener('submit', async (event) => {
 });
 
 studentPersonalCenterButton.addEventListener('click', () => navigateTo({ type: 'personal-center' }));
+globalNavHome.addEventListener('click', () => navigateTo({ type: getCurrentUser()?.role || 'login' }));
+globalNavLibrary.addEventListener('click', () => navigateTo({ type: 'library' }));
+globalNavKnowledge.addEventListener('click', () => navigateTo({ type: 'rag' }));
+globalNavProfile.addEventListener('click', () => navigateTo({ type: 'personal-center' }));
+globalNavLogout.addEventListener('click', logout);
 studentKnowledgeButton.addEventListener('click', () => navigateTo({ type: 'rag' }));
 teacherKnowledgeButton.addEventListener('click', () => navigateTo({ type: 'rag' }));
 personalCenterKnowledgeButton.addEventListener('click', () => navigateTo({ type: 'rag' }));
@@ -1952,6 +1968,35 @@ function routeHash(route) {
   return `#/${route.type}`;
 }
 
+function syncGlobalSidebar(route = parseHashRoute(), user = getCurrentUser()) {
+  if (!globalSidebar) return;
+  const supportedUser = ['student', 'teacher'].includes(user?.role);
+  const visible = supportedUser && route.type !== 'login';
+  globalSidebar.classList.toggle('auth-hidden', !visible);
+  document.body.classList.toggle('has-global-sidebar', visible);
+  if (!visible) return;
+
+  const isTeacher = user.role === 'teacher';
+  globalSidebarRole.textContent = isTeacher ? '教师管理空间' : '学生学习空间';
+  globalNavHomeLabel.textContent = isTeacher ? '课程工作台' : '学习工作台';
+  globalUserName.textContent = user.name || user.email || '当前用户';
+  globalUserInitial.textContent = [...(user.name || user.email || '学')][0];
+  globalUserRoleLabel.textContent = isTeacher ? '教师' : '学生';
+  const activeRoute = route.type === 'canvas' || route.type === 'editor' ? 'library' : route.type;
+  [globalNavHome, globalNavLibrary, globalNavKnowledge, globalNavProfile].forEach((button) => {
+    button.classList.remove('is-active');
+    button.removeAttribute('aria-current');
+  });
+  const activeButton = activeRoute === user.role ? globalNavHome
+    : activeRoute === 'library' ? globalNavLibrary
+      : activeRoute === 'rag' ? globalNavKnowledge
+        : activeRoute === 'personal-center' ? globalNavProfile : null;
+  if (activeButton) {
+    activeButton.classList.add('is-active');
+    activeButton.setAttribute('aria-current', 'page');
+  }
+}
+
 function readSessionValue(key) {
   try {
     return window.sessionStorage.getItem(key);
@@ -2389,6 +2434,7 @@ async function resolveCurrentRoute() {
   const epoch = ++routeResolutionEpoch;
   const route = parseHashRoute();
   const user = getCurrentUser();
+  syncGlobalSidebar(route, user);
   if (route.type === 'invalid') {
     redirectToRoleHome('页面地址无效，已返回登录页或本角色工作台。');
     return;
@@ -2775,7 +2821,7 @@ function renderExperimentTree(nodes) {
   if (!activeTreeNodes.length) {
     bubble.classList.remove('tree-node');
     bubble.removeAttribute('data-tree-node-key');
-    bubbleX = window.innerWidth / 2;
+    bubbleX = canvasView.clientWidth / 2;
     bubbleY = window.innerHeight / 2;
     return;
   }
@@ -2800,7 +2846,7 @@ function renderExperimentTree(nodes) {
       canvasView.append(element);
     }
   });
-  bubbleX = window.innerWidth / 2;
+  bubbleX = canvasView.clientWidth / 2;
   bubbleY = 150;
   renderCanvas();
   const initialNode = activeTreeNodes.find((node) => !node.parentKey) || activeTreeNodes[0];
