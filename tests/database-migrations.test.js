@@ -300,8 +300,27 @@ test('online lab migration is additive and retains snapshot and student uniquene
     assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS ' + name));
     assert.ok(verify.includes("'" + name + "'"));
   }
-  assert.ok(schema.includes(sql.trim()));
+  assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS online_classes'));
+  assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS online_jobs'));
   assert.match(sql, /UNIQUE KEY uq_online_project\(publication_id,student_id\)/);
   assert.match(sql, /UNIQUE KEY uq_online_snapshot_version\(project_id,version_no\)/);
   assert.match(sql, /UNIQUE KEY uq_online_snapshot_request\(project_id,request_id\)/);
+});
+
+test('online node recheck migration is repeatable and synchronized with schema verification', async () => {
+  const sql = await read('../database/migrations/20261216_online_node_recheck.sql');
+  const schema = await read('../database/schema.sql');
+  const verify = await read('../database/verify.sql');
+  assert.doesNotMatch(sql, /\bDROP\s+(TABLE|DATABASE)|\bTRUNCATE\b/i);
+  assert.ok(schema.includes(sql.trim()));
+  for (const column of ['request_id', 'request_hash', 'source_job_id', 'deadline_at']) {
+    assert.ok(sql.includes('COLUMN_NAME=\'' + column + '\''));
+    assert.ok(verify.includes("'" + column + "'"));
+  }
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS online_job_nodes/);
+  assert.ok(verify.includes("'online_job_nodes'"));
+  for (const key of ['uq_online_job_request', 'idx_online_jobs_project_status_deadline',
+    'fk_online_jobs_source', 'fk_online_job_nodes_job', 'ck_online_job_kind']) assert.ok(verify.includes(key));
+  assert.match(sql, /recheck/);
+  assert.match(sql, /retry/);
 });

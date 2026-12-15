@@ -16,5 +16,6 @@ public final class OnlineModels {
             @NotBlank String filePath, @NotNull @Size(max=100000) String content) {}
     public record RunRequest(@NotBlank String filePath, @NotNull @Size(max=100000) String content,
             java.util.List<Object> args) {}
+    public record RecheckRequest(int baseVersion, @NotBlank String clientRequestId) {}
 }
 

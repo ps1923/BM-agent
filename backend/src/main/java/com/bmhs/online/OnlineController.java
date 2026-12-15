@@ -11,8 +11,9 @@ import static com.bmhs.online.OnlineModels.*;
 public class OnlineController {
     private final OnlinePublicationService publications;
     private final OnlineProjectService projects;
-    public OnlineController(OnlinePublicationService publications, OnlineProjectService projects) {
-        this.publications=publications; this.projects=projects;
+    private final OnlineRecheckService rechecks;
+    public OnlineController(OnlinePublicationService publications, OnlineProjectService projects, OnlineRecheckService rechecks) {
+        this.publications=publications; this.projects=projects; this.rechecks=rechecks;
     }
     @GetMapping("/templates") public Object templates(AuthenticatedUser u) {
         var t=publications.template(u,"score-analysis");
@@ -85,5 +86,9 @@ public class OnlineController {
         return projects.snapshot(u,id);
     }
     @GetMapping("/jobs/{id}") public Object job(AuthenticatedUser u,@PathVariable long id) { return projects.job(u,id); }
+    @PostMapping("/projects/{id}/rechecks") public ResponseEntity<?> recheck(AuthenticatedUser u,@PathVariable long id,
+            @Valid @RequestBody RecheckRequest r) { return ResponseEntity.accepted().body(rechecks.start(u,id,r)); }
+    @PostMapping("/jobs/{id}/retry") public ResponseEntity<?> retry(AuthenticatedUser u,@PathVariable long id,
+            @Valid @RequestBody RecheckRequest r) { return ResponseEntity.accepted().body(rechecks.retry(u,id,r)); }
 }
 

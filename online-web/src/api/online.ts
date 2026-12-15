@@ -18,8 +18,13 @@ export const online = {
     request<Receipt>(base+'/projects/'+id+'/nodes/'+key+'/runs','POST',{filePath,content,args}),
   submit: (id: number,key:string,body:unknown) =>
     request<Receipt>(base+'/projects/'+id+'/nodes/'+key+'/submissions','POST',body),
+  recheck: (id:number,body:{baseVersion:number;clientRequestId:string}) =>
+    request<Receipt>(base+'/projects/'+id+'/rechecks','POST',body),
+  retry: (jobId:number,body:{baseVersion:number;clientRequestId:string}) =>
+    request<Receipt>(base+'/jobs/'+jobId+'/retry','POST',body),
   job: (id:number) => request<Job>(base+'/jobs/'+id),
-  history: (id:number) => request<Array<{id:number;version:number;node_key:string;job_id:number;status:string;created_at:string}>>(base+'/projects/'+id+'/submissions'),
-  snapshot: (id:number) => request<{id:number;version:number;nodeKey:string;files:Record<string,string>;job:Job|null}>(base+'/snapshots/'+id),
+  history: (id:number) => request<Array<{id:number;version:number;node_key:string;job_id:number;status:string;created_at:string;
+    attempts?:Array<{id:number;kind:string;status:string;source_job_id:number|null;created_at:string;finished_at:string|null}>}>>(base+'/projects/'+id+'/submissions'),
+  snapshot: (id:number) => request<{id:number;version:number;nodeKey:string;files:Record<string,string>;job:Job|null;attempts?:Job[]}>(base+'/snapshots/'+id),
 }
 

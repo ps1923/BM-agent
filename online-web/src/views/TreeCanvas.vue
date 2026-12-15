@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { online } from '../api/online'
 import type { Project, LabNode } from '../types/online'
 const route=useRoute(), router=useRouter(), project=ref<Project|null>(null), error=ref(''), zoom=ref(1)
+let refreshTimer:ReturnType<typeof setInterval>|undefined
 watch(()=>route.params.projectId,async id=>{
-  try { project.value=await online.project(Number(id)) } catch(e){error.value=(e as Error).message}
+  if(refreshTimer) clearInterval(refreshTimer)
+  const projectId=Number(id)
+  try { project.value=await online.project(projectId) } catch(e){error.value=(e as Error).message}
+  refreshTimer=setInterval(async()=>{
+    try { const next=await online.project(projectId); if(String(route.params.projectId)===String(projectId)) project.value=next }
+    catch(e){error.value=(e as Error).message}
+  },2000)
 },{immediate:true})
+onBeforeUnmount(()=>{if(refreshTimer)clearInterval(refreshTimer)})
 const layout=computed(()=>{
   const positions:Array<{node:LabNode;x:number;y:number}>=[]
   let leaf=0
@@ -25,6 +33,8 @@ const layout=computed(()=>{
   return {positions,edges,width:Math.max(440,leaf*230),height:Math.max(250,...positions.map(p=>p.y+65))}
 })
 function enter(key:string){void router.push('/work/'+route.params.projectId+'/'+key)}
+const labels:Record<string,string>={not_started:'未开始',queued:'排队中',running:'验收中',passed:'已通过',failed:'未通过',
+  pending:'前置未满足',recheck_required:'待复验',system_error:'服务异常'}
 </script>
 <template><main class="page wide"><div class="toolbar"><button @click="router.push('/student')">实验列表</button>
   <h1>{{ project?.title || '实验树' }}</h1><button @click="zoom=Math.max(.5,zoom-.1)">缩小</button>
@@ -38,9 +48,9 @@ function enter(key:string){void router.push('/work/'+route.params.projectId+'/'+
         <svg :width="layout.width" :height="layout.height" aria-hidden="true">
           <line v-for="(e,i) in layout.edges" :key="i" v-bind="e" stroke="#879dbb" stroke-width="2" />
         </svg>
-        <button v-for="p in layout.positions" :key="p.node.key" class="canvas-node"
+        <button v-for="p in layout.positions" :key="p.node.key" :class="['canvas-node','state-'+p.node.status]"
           :style="{left:p.x+'px',top:p.y+'px'}" @click="enter(p.node.key)">
-          {{ p.node.title }} <small>{{ p.node.status }}</small></button>
+          {{ p.node.title }} <small>{{ labels[p.node.status]||p.node.status }}<template v-if="p.node.blockedBy?.length"> · 等待 {{ p.node.blockedBy.join('、') }}</template></small></button>
       </div>
     </div>
   </div>

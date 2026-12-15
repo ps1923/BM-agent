@@ -16,4 +16,5 @@ details{border-bottom:1px solid #dbe3ef;padding:10px 0}summary{cursor:pointer}
 .canvas-tree svg{position:absolute;inset:0;pointer-events:none}
 .canvas-node{position:absolute;transform:translate(-50%,-50%);width:190px;min-height:56px;background:white;box-shadow:0 2px 8px #233b5718}
 .canvas-node small{display:block;color:#61718a}
+.state-not_started,.canvas-node.state-not_started{border-left:4px solid #98a2b3}.state-queued,.state-running,.canvas-node.state-queued,.canvas-node.state-running{border-left:4px solid #3b82f6}.state-passed,.canvas-node.state-passed{border-left:4px solid #16a34a}.state-failed,.canvas-node.state-failed{border-left:4px solid #dc2626}.state-recheck_required,.canvas-node.state-recheck_required{border-left:4px solid #d99a00}.state-pending,.state-system_error,.canvas-node.state-pending,.canvas-node.state-system_error{border-left:4px solid #8b5cf6}
 

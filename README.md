@@ -199,6 +199,7 @@ database/migrations/20261023_teacher_role_personal_center_course_git.sql
 database/migrations/20261027_node_acceptance_criteria.sql
 database/migrations/20261027_rag_index_retry.sql
 database/migrations/20261215_online_project_lab.sql
+database/migrations/20261216_online_node_recheck.sql
 ```
 
 迁移完成后先执行 `database/verify.sql`，确认认证、课程、Bug、补丁、诊断任务、教师评价和 Git 验收结构均为 `OK`，并确认 `task_progress_status` 为 `OK`、`inconsistent_task_progress_rows` 为 `0`，课程关键 CHECK 定义和 `ENFORCED` 状态匹配，再启动后端和前端。验证脚本会显式限定 `BM-sql`，缺少必要进度表时报告 `SKIPPED_MISSING_SCHEMA_OR_TABLE`；没有完成迁移时，不得进行正向页面验收。当前新增迁移只在隔离/本地测试库验证后使用；未经审批不得对生产库执行。

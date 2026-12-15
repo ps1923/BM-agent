@@ -16,6 +16,7 @@ public class OnlineAccessService {
     public static ApiException forbidden() { return new ApiException(HttpStatus.FORBIDDEN,"ONLINE_FORBIDDEN","无权访问此资源"); }
     public static ApiException invalid(String message) { return new ApiException(HttpStatus.BAD_REQUEST,"ONLINE_INVALID",message); }
     public static ApiException conflict(String message) { return new ApiException(HttpStatus.CONFLICT,"ONLINE_CONFLICT",message); }
+    public static ApiException conflict(String code,String message) { return new ApiException(HttpStatus.CONFLICT,code,message); }
 
     public void teacher(AuthenticatedUser user, long courseId) {
         AuthContext.requireRole(user,"teacher");

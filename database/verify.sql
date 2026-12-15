@@ -710,7 +710,7 @@ FROM (
   UNION ALL SELECT 'online_projects' UNION ALL SELECT 'online_project_files'
   UNION ALL SELECT 'online_snapshots' UNION ALL SELECT 'online_snapshot_files'
   UNION ALL SELECT 'online_jobs' UNION ALL SELECT 'online_case_results'
-  UNION ALL SELECT 'online_node_progress'
+  UNION ALL SELECT 'online_node_progress' UNION ALL SELECT 'online_job_nodes'
 ) AS expected
 LEFT JOIN information_schema.TABLES actual
   ON actual.TABLE_SCHEMA='BM-sql' AND actual.TABLE_NAME=expected.table_name
@@ -727,3 +727,40 @@ FROM (
 LEFT JOIN information_schema.STATISTICS actual ON actual.TABLE_SCHEMA='BM-sql'
   AND actual.TABLE_NAME=expected.table_name AND actual.INDEX_NAME=expected.index_name
 GROUP BY expected.index_name,expected.columns_list;
+
+-- Online Lab 1.1 node recheck columns, keys and accepted job kinds.
+SELECT expected.table_name,expected.column_name,
+       CASE WHEN c.COLUMN_NAME IS NULL THEN 'MISSING' ELSE 'OK' END AS status
+FROM (
+  SELECT 'online_jobs' AS table_name,'request_id' AS column_name UNION ALL
+  SELECT 'online_jobs','request_hash' UNION ALL SELECT 'online_jobs','source_job_id' UNION ALL
+  SELECT 'online_jobs','deadline_at' UNION ALL SELECT 'online_node_progress','last_passed_snapshot_id' UNION ALL
+  SELECT 'online_node_progress','validated_snapshot_id' UNION ALL SELECT 'online_node_progress','dependency_hash'
+) expected LEFT JOIN information_schema.COLUMNS c ON c.TABLE_SCHEMA='BM-sql'
+  AND c.TABLE_NAME=expected.table_name AND c.COLUMN_NAME=expected.column_name
+ORDER BY expected.table_name,expected.column_name;
+
+SELECT expected.table_name,expected.index_name,
+       CASE WHEN GROUP_CONCAT(s.COLUMN_NAME ORDER BY s.SEQ_IN_INDEX)=expected.columns_list
+                 AND MIN(s.NON_UNIQUE)=expected.non_unique THEN 'OK' ELSE 'MISSING_OR_MISMATCH' END AS status
+FROM (
+  SELECT 'online_jobs' AS table_name,'uq_online_job_request' AS index_name,'project_id,request_id' AS columns_list,0 AS non_unique
+  UNION ALL SELECT 'online_jobs','idx_online_jobs_project_status_deadline','project_id,status,deadline_at',1
+  UNION ALL SELECT 'online_job_nodes','uq_online_job_node_order','job_id,execution_order',0
+  UNION ALL SELECT 'online_job_nodes','idx_online_job_nodes_status','job_id,status,execution_order',1
+) expected LEFT JOIN information_schema.STATISTICS s ON s.TABLE_SCHEMA='BM-sql'
+  AND s.TABLE_NAME=expected.table_name AND s.INDEX_NAME=expected.index_name
+GROUP BY expected.table_name,expected.index_name,expected.columns_list,expected.non_unique;
+
+SELECT tc.CONSTRAINT_NAME,
+       CASE WHEN tc.CONSTRAINT_NAME IS NULL THEN 'MISSING' ELSE 'OK' END AS status
+FROM (SELECT 'fk_online_jobs_source' AS constraint_name UNION ALL
+      SELECT 'fk_online_job_nodes_job' UNION ALL SELECT 'ck_online_job_kind') expected
+LEFT JOIN information_schema.TABLE_CONSTRAINTS tc ON tc.CONSTRAINT_SCHEMA='BM-sql'
+  AND tc.CONSTRAINT_NAME=expected.constraint_name
+ORDER BY expected.constraint_name;
+
+SELECT CASE WHEN LOWER(cc.CHECK_CLAUSE) LIKE '%recheck%' AND LOWER(cc.CHECK_CLAUSE) LIKE '%retry%'
+            THEN 'OK' ELSE 'MISMATCH' END AS job_kind_check_status
+FROM information_schema.CHECK_CONSTRAINTS cc
+WHERE cc.CONSTRAINT_SCHEMA='BM-sql' AND cc.CONSTRAINT_NAME='ck_online_job_kind';

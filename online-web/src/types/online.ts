@@ -8,14 +8,19 @@ export interface Template {
     parameters: Record<string, unknown>; nodes: NodeConfig[] }
   files: Record<string,string>
 }
-export interface LabNode extends NodeConfig { status: string; scope: string[] }
+export interface LabNode extends NodeConfig { status: string; scope: string[]; blockedBy?: string[]; affectedBy?: string[]; validatedVersion?: number | null }
 export interface Project {
   projectId: number; publicationId: number; version: number; title: string; requirements: string
   status: string; completed: boolean; deadline: string; files: Record<string,string>; nodes: LabNode[]
+  activeJobId?: number | null; submitLocked?: boolean
+  retryJobId?: number | null
+  recheck?: { affectedKeys: string[]; canStart: boolean; action?: string | null }
 }
-export interface Receipt { jobId: number; status: string; snapshotId?: number; version?: number }
+export interface Receipt { jobId: number; status: string; snapshotId?: number; version?: number; kind?: string; targetKeys?: string[]; affectedKeys?: string[] }
 export interface Job {
-  id: number; nodeKey: string; status: string; snapshotId?: number
+  id: number; nodeKey: string; status: string; snapshotId?: number; kind?: string; version?: number
+  sourceJobId?: number; targetKeys?: string[]; canRetry?: boolean
+  nodeResults?: Array<{ nodeKey: string; status: string; executed: boolean; blockedBy?: string[]; summary?: Record<string,unknown> }>
   result?: { passed?: boolean; passedCount?: number; total?: number; elapsedMs?: number; peakBytes?: number
     error?: string; missingPrerequisites?: string[]; cases?: Array<{ nodeKey: string; passed: boolean
       input?: unknown[]; expected?: unknown; actual?: unknown; error?: string }> }

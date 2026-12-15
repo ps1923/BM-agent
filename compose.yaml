@@ -73,6 +73,7 @@ services:
       DB_URL: ${DB_URL:-jdbc:mysql://host.docker.internal:3306/BM-sql?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
       DB_USER: ${DB_USER:-bm_app}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      ONLINE_JOB_MAX_SECONDS: ${ONLINE_JOB_MAX_SECONDS:-180}
       REQUIREMENTS_HARNESS_URL: http://requirements-harness:8101
       PLANNER_HARNESS_URL: http://planner-harness:8102
       ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://127.0.0.1:8000,http://localhost:8000}
@@ -123,6 +124,7 @@ services:
       ONLINE_DB_USER: ${DB_USER:-bm_app}
       ONLINE_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
       ONLINE_PYTHON_IMAGE: bmhs-online-python:3.12
+      ONLINE_JOB_MAX_SECONDS: ${ONLINE_JOB_MAX_SECONDS:-180}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     extra_hosts:

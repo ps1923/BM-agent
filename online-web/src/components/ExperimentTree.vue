@@ -16,9 +16,9 @@ const labels:Record<string,string>={not_started:'未开始',queued:'排队中',r
   failed:'失败',pending:'前置未满足',recheck_required:'待复验',system_error:'系统异常'}
 </script>
 <template><nav class="tree"><h3>实验节点</h3>
-  <button v-for="{node,depth} in ordered" :key="node.key" :class="{active:selected===node.key}"
+  <button v-for="{node,depth} in ordered" :key="node.key" :class="['state-'+node.status,{active:selected===node.key}]"
     :style="{paddingLeft:(10+depth*15)+'px'}" @click="emit('select',node.key)">
-    {{ node.title }} <small>{{ labels[node.status] || node.status }}</small>
+    {{ node.title }} <small>{{ labels[node.status] || node.status }}<template v-if="node.blockedBy?.length"> · 等待 {{ node.blockedBy.join('、') }}</template></small>
   </button>
 </nav></template>
 

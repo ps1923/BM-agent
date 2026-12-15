@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class OnlineScopeTest {
     @Test void computesDependencyClosureWithoutUnrelatedBranches() {
         var template=new OnlineTemplateRegistry().load("score-analysis");
-        var service=new OnlineProjectService(null,null,null);
+        var service=new OnlineProjectService(null,null,null,null,180);
         assertEquals(List.of("passed","rate"),service.scope(template,"rate"));
         assertEquals(List.of("percent","render"),service.scope(template,"render"));
         assertEquals(7,service.scope(template,"report").size());
