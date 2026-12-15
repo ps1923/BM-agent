@@ -1,4 +1,5 @@
 import asyncio
+import re
 import httpx
 import pytest
 
@@ -33,9 +34,9 @@ def test_planner_builds_dependency_flow_with_tasks():
         widths[node.depth] = widths.get(node.depth, 0) + 1
         assert node.tasks
         assert node.acceptance_criteria
-        assert node.unlock_rule == "all_prerequisites_completed"
+        assert node.unlock_rule == "open"
         assert node.completion_rule == "all_tasks_completed"
-        assert node.prerequisite_keys == ([] if node.parent_key is None else [node.parent_key])
+        assert node.prerequisite_keys == (["criterion-1", "criterion-2"] if node.parent_key is None else [])
     assert widths == {0: 1, 1: 2}
 
 
@@ -81,7 +82,7 @@ def test_deterministic_fallback_uses_confirmed_goal_instead_of_fixed_web_templat
     assert all(node.tasks and node.acceptance_criteria for node in tree.nodes)
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
     assert [node.key for node in criteria_nodes] == ["criterion-1", "criterion-2"]
-    assert all(node.parent_key == "setup" for node in criteria_nodes)
+    assert all(node.parent_key == "goal" and node.prerequisite_keys == ["setup"] for node in criteria_nodes)
     assert all(
         criterion in " ".join(task.description for task in node.tasks)
         for criterion, node in zip(intent.intent.success_criteria, criteria_nodes)
@@ -101,7 +102,7 @@ def test_ordering_word_in_one_criterion_does_not_chain_unrelated_criteria():
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
     assert [node.parent_key for node in criteria_nodes] == ["goal", "goal", "goal"]
     assert [node.depth for node in criteria_nodes] == [1, 1, 1]
-    assert [node.prerequisite_keys for node in criteria_nodes] == [["goal"], ["goal"], ["goal"]]
+    assert [node.prerequisite_keys for node in criteria_nodes] == [[], [], []]
 
 
 def test_explicit_reference_to_previous_criterion_preserves_only_that_dependency():
@@ -115,9 +116,10 @@ def test_explicit_reference_to_previous_criterion_preserves_only_that_dependency
     tree = deterministic_tree(intent, 120, "normal")
 
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
+    assert criteria_nodes[1].prerequisite_keys == ["criterion-1"]
     assert [(node.parent_key, node.depth) for node in criteria_nodes] == [
         ("goal", 1),
-        ("criterion-1", 2),
+        ("goal", 1),
         ("goal", 1),
     ]
 
@@ -132,9 +134,10 @@ def test_quoted_explicit_prerequisite_is_preserved():
     tree = deterministic_tree(intent, 90, "normal")
 
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
+    assert criteria_nodes[1].prerequisite_keys == ["criterion-1"]
     assert [(node.parent_key, node.depth) for node in criteria_nodes] == [
         ("goal", 1),
-        ("criterion-1", 2),
+        ("goal", 1),
     ]
 
 
@@ -148,9 +151,10 @@ def test_after_phrase_before_prerequisite_is_preserved():
     tree = deterministic_tree(intent, 90, "normal")
 
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
+    assert criteria_nodes[1].prerequisite_keys == ["criterion-2"]
     assert [(node.key, node.parent_key, node.depth) for node in criteria_nodes] == [
         ("criterion-2", "goal", 1),
-        ("criterion-1", "criterion-2", 2),
+        ("criterion-1", "goal", 1),
     ]
 
 
@@ -179,9 +183,10 @@ def test_repeated_mention_of_one_prerequisite_does_not_look_like_a_join():
     tree = deterministic_tree(intent, 90, "normal")
 
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
+    assert criteria_nodes[1].prerequisite_keys == ["criterion-1"]
     assert [(node.key, node.parent_key, node.depth) for node in criteria_nodes] == [
         ("criterion-1", "goal", 1),
-        ("criterion-2", "criterion-1", 2),
+        ("criterion-2", "goal", 1),
     ]
 
 
@@ -199,8 +204,8 @@ def test_explicit_nested_outcomes_become_multilevel_learning_nodes():
     assert by_key["criterion-1-1-1"].depth == 3
     assert "邮箱为空有提示" in by_key["criterion-1-1-1"].title
     assert "密码过短有提示" in by_key["criterion-1-2-2"].title
-    assert "验收清单" in by_key["criterion-1"].tasks[0].title
-    assert "本节点完成不代表下级成果已完成" in by_key["criterion-1"].description
+    assert "联调" in by_key["criterion-1"].tasks[-1].title
+    assert by_key["criterion-1"].prerequisite_keys == ["criterion-1-1", "criterion-1-2"]
     assert all(node.tasks and node.acceptance_criteria for node in tree.nodes)
     assert sum(node.estimated_minutes for node in tree.nodes) <= 180
     assert tree == deterministic_tree(intent, 180, "normal")
@@ -285,8 +290,9 @@ def test_dependency_on_all_expanded_leaves_does_not_unlock_from_their_preparatio
     tree = deterministic_tree(intent, 180, "normal")
 
     assert "criterion-1-2" in {node.key for node in tree.nodes}
-    assert "criterion-2" not in {node.key for node in tree.nodes}
-    assert intent.intent.success_criteria[1] in " ".join(tree.purpose)
+    by_key = {node.key: node for node in tree.nodes}
+    assert by_key["criterion-2"].prerequisite_keys == ["criterion-1"]
+    assert by_key["criterion-1"].prerequisite_keys == ["criterion-1-1", "criterion-1-2"]
 
 
 def test_explicit_dependency_reorders_criteria_when_prerequisite_is_listed_later():
@@ -300,14 +306,15 @@ def test_explicit_dependency_reorders_criteria_when_prerequisite_is_listed_later
     tree = deterministic_tree(intent, 120, "normal")
 
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
+    assert criteria_nodes[1].prerequisite_keys == ["criterion-2"]
     assert [(node.key, node.parent_key, node.depth) for node in criteria_nodes] == [
         ("criterion-2", "goal", 1),
-        ("criterion-1", "criterion-2", 2),
+        ("criterion-1", "goal", 1),
         ("criterion-3", "goal", 1),
     ]
 
 
-def test_budget_omits_a_multi_prerequisite_result_instead_of_unlocking_it_early():
+def test_short_budget_keeps_a_multi_prerequisite_result():
     intent = sample_intent()
     intent.intent.success_criteria = [
         "配置环境后，安装数据库后才能启动程序",
@@ -318,9 +325,9 @@ def test_budget_omits_a_multi_prerequisite_result_instead_of_unlocking_it_early(
     tree = deterministic_tree(intent, 45, "normal")
 
     assert [node.key for node in tree.nodes if node.key.startswith("criterion-")] == [
-        "criterion-2", "criterion-3",
+        "criterion-2", "criterion-3", "criterion-1",
     ]
-    assert intent.intent.success_criteria[0] in " ".join(tree.purpose)
+    assert set(tree.nodes[-1].prerequisite_keys) == {"criterion-2", "criterion-3"}
 
 
 def test_multiple_prerequisites_are_not_serialized_into_unconfirmed_order():
@@ -337,13 +344,13 @@ def test_multiple_prerequisites_are_not_serialized_into_unconfirmed_order():
     assert [(node.key, node.parent_key, node.depth) for node in criteria_nodes] == [
         ("criterion-2", "goal", 1),
         ("criterion-3", "goal", 1),
+        ("criterion-1", "goal", 1),
     ]
-    rendered_purpose = " ".join(tree.purpose)
-    assert intent.intent.success_criteria[0] in rendered_purpose
-    assert "未覆盖 1 项" in rendered_purpose
+    assert not criteria_nodes[0].prerequisite_keys and not criteria_nodes[1].prerequisite_keys
+    assert set(criteria_nodes[2].prerequisite_keys) == {"criterion-2", "criterion-3"}
 
 
-def test_over_depth_dependency_chain_omits_only_unrepresentable_criteria():
+def test_dependency_chain_does_not_increase_display_depth():
     intent = sample_intent()
     criteria = ["步骤 1 完成"]
     for index in range(2, 11):
@@ -354,11 +361,9 @@ def test_over_depth_dependency_chain_omits_only_unrepresentable_criteria():
 
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
     assert max(node.depth for node in criteria_nodes) <= 8
-    assert len(criteria_nodes) == 8
-    rendered_purpose = " ".join(tree.purpose)
-    assert criteria[8] in rendered_purpose
-    assert criteria[9] in rendered_purpose
-    assert "未覆盖 2 项" in rendered_purpose
+    assert len(criteria_nodes) == 10
+    assert criteria_nodes[-1].prerequisite_keys == ["criterion-9"]
+    assert {n.depth for n in criteria_nodes} == {1}
 
 
 def test_depth_limited_chain_does_not_consume_capacity_for_independent_criterion():
@@ -373,8 +378,8 @@ def test_depth_limited_chain_does_not_consume_capacity_for_independent_criterion
 
     criteria_nodes = [node for node in tree.nodes if node.key.startswith("criterion-")]
     assert "criterion-10" in {node.key for node in criteria_nodes}
-    assert criteria[8] in " ".join(tree.purpose)
-    assert "未覆盖 1 项" in " ".join(tree.purpose)
+    assert criteria_nodes[-2].key == "criterion-9"
+    assert not criteria_nodes[-1].prerequisite_keys
 
 
 def test_fallback_keeps_learning_path_across_different_reference_durations():
@@ -634,11 +639,13 @@ def test_model_plan_cannot_count_root_planning_checklist_as_a_completed_criterio
     intent.intent.success_criteria = ["登录页面显示明确错误提示"]
     plan = deterministic_tree(intent, 30, "normal").model_dump(mode="json")
     plan["nodes"] = plan["nodes"][:1]
+    plan["nodes"][0]["prerequisite_keys"] = []
     plan["nodes"][0]["estimated_minutes"] = 30
     plan["nodes"][0]["title"] = "实验规划"
     plan["nodes"][0]["description"] = "规划本次实验"
     plan["nodes"][0]["tasks"] = [
-        {"title": "列出验收标准", "description": "登录页面显示明确错误提示", "validation_type": "manual", "validation_config": {}},
+        {"title": "列出验收标准", "description": "登录页面显示明确错误提示", "validation_type": "manual",
+         "validation_config": plan["nodes"][0]["tasks"][0]["validation_config"]},
         {"title": "整理实验范围", "description": "整理实验范围", "validation_type": "manual", "validation_config": {}},
         {"title": "确认实验条件", "description": "确认实验条件", "validation_type": "manual", "validation_config": {}},
     ]
@@ -733,19 +740,30 @@ def test_model_plan_must_recursively_split_nested_composite_outcomes():
     assert tree.nodes[-2].parent_key == tree.nodes[-1].parent_key == "registration"
 
 
-def test_model_plan_explicitly_lists_uncovered_criterion_in_purpose():
+def test_model_plan_allows_partial_coverage_with_explicit_reason():
     intent = sample_intent()
-    intent.intent.success_criteria = ["登录页面显示明确错误提示"]
-    plan = deterministic_tree(intent, 90, "normal").model_dump(mode="json")
-    criterion = intent.intent.success_criteria[0]
-    plan["nodes"] = plan["nodes"][:1]
-    plan["nodes"][0]["estimated_minutes"] = 90
-    plan["purpose"] = [f"周期受限，未覆盖：{criterion}"]
+    intent.intent.success_criteria = ["登录页面显示明确错误提示", "生成折线图"]
+    partial = intent.model_copy(deep=True)
+    partial.intent.success_criteria = intent.intent.success_criteria[:1]
+    plan = deterministic_tree(partial, 90, "normal").model_dump(mode="json")
+    plan["purpose"] = ["由于缺少图表数据，未覆盖：生成折线图"]
 
     tree = service._validate_model_tree(plan, 90, intent)
 
-    assert len(tree.nodes) == 1
-    assert criterion in tree.purpose[0]
+    assert len(tree.nodes) == 2
+    assert "生成折线图" in tree.purpose[0]
+
+
+def test_model_plan_rejects_zero_coverage_and_unexplained_omissions():
+    intent = sample_intent()
+    intent.intent.success_criteria = ["生成折线图"]
+    plan = deterministic_tree(sample_intent(), 90, "normal").model_dump(mode="json")
+    plan["purpose"] = ["未覆盖：生成折线图"]
+    with pytest.raises(ValueError, match="zero coverage"):
+        service._validate_model_tree(plan, 90, intent)
+    intent.intent.success_criteria = ["可以拖动节点", "生成折线图"]
+    with pytest.raises(ValueError, match="注明原文和原因"):
+        service._validate_model_tree(plan, 90, intent)
 
 
 def test_planner_prompt_loads_recursive_learner_centered_skill():
@@ -756,7 +774,9 @@ def test_planner_prompt_loads_recursive_learner_centered_skill():
     assert "不设固定最小或最大数量" in prompt
     assert "acceptance_criteria" in prompt
     assert "expected_evidence" in prompt
-    assert "当前合同只支持单父节点和单一父依赖" in prompt
+    assert "所有节点可随时打开" in prompt
+    assert "共享一份项目目录" in prompt
+    assert "当前合同只支持单父节点和单一父依赖" not in prompt
     assert "不得静默漏项" in prompt
     assert "明确列出的子成果应分别落入不同后代节点" in prompt
     assert "不设统一的最低层级" in prompt
@@ -812,6 +832,22 @@ def test_model_plan_accepts_multilevel_learning_nodes(monkeypatch):
         ],
     }
 
+    nested_tree["schema_version"] = "0.2"
+    for node in nested_tree["nodes"]:
+        node["unlock_rule"] = "open"
+        node["prerequisite_keys"] = [n["key"] for n in nested_tree["nodes"] if n["parent_key"] == node["key"]]
+        node["tasks"][0]["validation_config"]["guide"] = {
+            "phase": "integrate" if node["prerequisite_keys"] else "implement",
+            "template": "project-module", "file": "src/check.py", "entry": node["key"], "concept": "输入校验",
+        }
+        if node["depth"] == 2:
+            criterion = re.sub(r"^\d+(?:\.\d+)*\s+", "", node["title"])
+            node["tasks"][0].update(title="实现字段校验", description=f"实现并验证：{criterion}")
+            node["acceptance_criteria"] = [
+                {"criterion": criterion, "verification_method": "test_artifact",
+                 "expected_evidence": f"保存测试记录和实际输出：{criterion}"}
+            ]
+
     async def nested_model_output(system, *_args, **_kwargs):
         nonlocal model_prompt
         model_prompt = system
@@ -866,7 +902,7 @@ def test_planner_fallback_uses_confirmed_stack_without_inventing_stack_specific_
     assert len(tree.nodes) == 5
     assert tree.nodes[0].key == "goal"
     assert tree.nodes[1].key == "setup"
-    assert all(node.parent_key == "setup" for node in tree.nodes[2:])
+    assert all(node.parent_key == "goal" and node.prerequisite_keys == ["setup"] for node in tree.nodes[2:])
     rendered = " ".join(
         f"{node.description} " + " ".join(task.description for task in node.tasks)
         for node in tree.nodes
@@ -1060,3 +1096,53 @@ def test_invalid_json_provider_response_uses_safe_tree_fallback(monkeypatch):
         sample_intent().model_dump(mode="json"), 1_440, "normal"))
     assert calls == 2
     assert len(result.nodes) == 3
+
+def test_single_function_keeps_two_input_examples_and_reuses_one_source_file():
+    intent = sample_intent()
+    intent.intent.observable_outcome = "实现函数 average(scores)"
+    intent.intent.target_artifact = "Python 函数"
+    intent.intent.current_state.starting_assets = ["stats.py"]
+    intent.intent.constraints.required_stack = ["Python"]
+    intent.intent.success_criteria = ["空列表返回 0", "[2,4] 返回 3"]
+    tree = deterministic_tree(intent, 30, "beginner")
+    assert len(tree.nodes) == 1
+    config = tree.nodes[0].tasks[0].validation_config
+    assert config["guide"]["file"] == "stats.py"
+    assert config["guide"]["entry"] == "average(scores)"
+    assert config["guide"]["template"] == "python-function"
+    assert service._validate_model_tree(tree.model_dump(), 30, intent, require_project=True) == tree
+
+
+def test_project_order_is_derived_from_dependencies_and_phase_not_canvas_depth():
+    data = deterministic_tree(sample_intent(), 90, "normal").model_dump()
+    root, first, second = data["nodes"]
+    second["tasks"][0]["validation_config"]["guide"]["phase"] = "design"
+    for node in data["nodes"]:
+        node["tasks"][0]["validation_config"].update(order=99, workspace="isolated")
+    validated = ExperimentTree.model_validate(data)
+    assert [n.tasks[0].validation_config["order"] for n in validated.nodes] == [3, 2, 1]
+    assert all(n.tasks[0].validation_config["workspace"] == "shared" for n in validated.nodes)
+    assert first["parent_key"] == second["parent_key"] == root["key"]
+
+
+@pytest.mark.parametrize("bad", ["cycle", "missing", "duplicate", "incomplete", "bad_path", "bad_template"])
+def test_invalid_project_plans_are_rejected(bad):
+    data = deterministic_tree(sample_intent(), 90, "normal").model_dump()
+    root, left, right = data["nodes"]
+    if bad == "cycle":
+        left["prerequisite_keys"] = [right["key"]]
+        right["prerequisite_keys"] = [left["key"]]
+    elif bad == "missing":
+        left["prerequisite_keys"] = ["missing"]
+    elif bad == "duplicate":
+        root["prerequisite_keys"].append(left["key"])
+    elif bad == "incomplete":
+        root["prerequisite_keys"].pop()
+    else:
+        guide = left["tasks"][0]["validation_config"]["guide"]
+        if bad == "bad_path":
+            guide["file"] = "../outside.py"
+        else:
+            guide["template"] = "custom-shell"
+    with pytest.raises(ValueError):
+        ExperimentTree.model_validate(data)

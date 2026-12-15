@@ -249,6 +249,26 @@ class ExperimentCreationServiceTest {
     }
 
     @Test
+    void projectDependenciesAreSavedAfterBothNodesExistInAcceptanceDirection() {
+        var confirmed = new ConfirmedIntent("0.1", "c".repeat(64), "2026-12-15T00:00:00Z",
+                Map.of("observable_outcome", "成果"));
+        var root = new PositionedNode("root", null, List.of("part"), "open", "all_tasks_completed",
+                0, "联调", "完整程序", "集成", 10, List.of(), null, null, null);
+        var part = new PositionedNode("part", "root", List.of(), "open", "all_tasks_completed",
+                1, "实现", "函数", "函数实现", 10, List.of(), null, null, null);
+        var plan = new PlanResponse("plan-2", 1, confirmed.intentHash(), "实验", List.of("目的"), List.of(root, part));
+        when(repository.lock("project", 7L)).thenReturn(new CreationRepository.SessionRecord(
+                "project", 7L, "plan_ready", null, confirmed, 1, confirmed.intentHash(),
+                180, Difficulty.NORMAL, null, null, plan));
+        when(repository.insertExperiment(anyLong(), any(), any(), any(), any(), anyInt(), any())).thenReturn(10L);
+        when(repository.insertNode(eq(10L), any(), any(), eq(root), eq(0))).thenReturn(31L);
+        when(repository.insertNode(eq(10L), any(), eq(31L), eq(part), eq(1))).thenReturn(32L);
+        service.materialize("project", 7L, "stable-key");
+        verify(repository).insertDependency(10L, 32L, 31L);
+        verify(repository, never()).insertDependency(10L, 31L, 32L);
+    }
+
+    @Test
     void materializationReturnsPersistedTaskIdsAndReplayReadsTheSameMaterializedExperiment() {
         ConfirmedIntent confirmed = new ConfirmedIntent(
                 "0.1", "c".repeat(64), "2026-09-11T00:00:00Z",

@@ -699,3 +699,31 @@ WHERE `cc`.`CONSTRAINT_SCHEMA` = 'BM-sql'
       = '(statusin(''provisioning'',''starting'',''running'',''stopped'',''error'',''expired''))'
   AND REGEXP_LIKE(`cc`.`CHECK_CLAUSE`,
       '.*''provisioning''.*''starting''.*''running''.*''stopped''.*''error''.*''expired''.*', 'cn');
+
+-- Online Lab 1.0 tables and unique keys.
+SELECT expected.table_name,
+       CASE WHEN actual.TABLE_NAME IS NULL THEN 'MISSING' ELSE 'OK' END AS status
+FROM (
+  SELECT 'online_classes' AS table_name UNION ALL SELECT 'online_class_members'
+  UNION ALL SELECT 'online_template_versions' UNION ALL SELECT 'online_publications'
+  UNION ALL SELECT 'online_node_bindings' UNION ALL SELECT 'online_test_cases'
+  UNION ALL SELECT 'online_projects' UNION ALL SELECT 'online_project_files'
+  UNION ALL SELECT 'online_snapshots' UNION ALL SELECT 'online_snapshot_files'
+  UNION ALL SELECT 'online_jobs' UNION ALL SELECT 'online_case_results'
+  UNION ALL SELECT 'online_node_progress'
+) AS expected
+LEFT JOIN information_schema.TABLES actual
+  ON actual.TABLE_SCHEMA='BM-sql' AND actual.TABLE_NAME=expected.table_name
+ORDER BY expected.table_name;
+
+SELECT expected.index_name,
+       CASE WHEN GROUP_CONCAT(actual.COLUMN_NAME ORDER BY actual.SEQ_IN_INDEX) = expected.columns_list
+            AND MIN(actual.NON_UNIQUE)=0 THEN 'OK' ELSE 'MISSING_OR_MISMATCH' END AS status
+FROM (
+  SELECT 'online_projects' AS table_name, 'uq_online_project' AS index_name, 'publication_id,student_id' AS columns_list
+  UNION ALL SELECT 'online_snapshots','uq_online_snapshot_version','project_id,version_no'
+  UNION ALL SELECT 'online_snapshots','uq_online_snapshot_request','project_id,request_id'
+) AS expected
+LEFT JOIN information_schema.STATISTICS actual ON actual.TABLE_SCHEMA='BM-sql'
+  AND actual.TABLE_NAME=expected.table_name AND actual.INDEX_NAME=expected.index_name
+GROUP BY expected.index_name,expected.columns_list;

@@ -1,0 +1,19 @@
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#1d2939;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid #c7d2e2;border-radius:7px;background:white;color:#243a5b;padding:8px 13px}
+button:hover:not(:disabled),button.active{background:#e1edff;border-color:#729ee0}button:disabled{opacity:.55;cursor:not-allowed}
+.top,.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.top{padding:14px 24px;background:#192c48;color:white}.top strong{margin-right:auto}
+.page{max-width:1050px;margin:24px auto;padding:0 16px}.wide{max-width:1600px}.panel,.editor-panel,.tree{background:white;border:1px solid #dbe3ef;border-radius:12px;padding:16px;margin:12px 0}
+.login{max-width:420px;margin:8vh auto}label{display:block;margin:10px 0}input:not([type=checkbox]),select,textarea{display:block;width:100%;padding:8px;border:1px solid #bdcadc;border-radius:6px;background:white;color:inherit}
+textarea{min-height:70px}.source{min-height:170px;font-family:monospace}.check{display:flex;gap:8px;align-items:center}.error,[role=alert]{color:#a12b32}
+.workbench{display:grid;grid-template-columns:minmax(170px,220px) minmax(350px,1fr) minmax(210px,280px);gap:12px;align-items:start}
+.tree button{display:block;text-align:left;width:100%;margin:5px 0}.tree small{display:block;color:#65758b}.editor-panel{min-width:0}.editor{height:430px;min-height:260px;border:1px solid #dbe3ef;margin:10px 0}
+.files{display:flex;gap:5px;flex-wrap:wrap}.overlay{position:fixed;inset:0;background:#14233b88;display:grid;place-items:center;z-index:20}.overlay .panel{max-width:min(700px,95vw);max-height:90vh;overflow:auto}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f8;padding:10px}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid #dbe3ef;text-align:left;overflow-wrap:anywhere}
+details{border-bottom:1px solid #dbe3ef;padding:10px 0}summary{cursor:pointer}
+@media(max-width:900px){.workbench{grid-template-columns:1fr}.editor{height:360px}}
+.canvas-scroll{overflow:auto;background:#eaf0f8;border:1px solid #ccd8e8;border-radius:12px}
+.canvas-tree{position:relative;transform-origin:top left;background-image:radial-gradient(#c6d4e6 1px,transparent 1px);background-size:22px 22px}
+.canvas-tree svg{position:absolute;inset:0;pointer-events:none}
+.canvas-node{position:absolute;transform:translate(-50%,-50%);width:190px;min-height:56px;background:white;box-shadow:0 2px 8px #233b5718}
+.canvas-node small{display:block;color:#61718a}
+

@@ -279,12 +279,38 @@ public class GitAcceptanceService {
             List<GitModels.NodeSpec> nodes = repository.nodeSpecs(submissionId);
             if (nodes.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "GIT_NODES_REQUIRED", "提交未关联可验收节点");
             List<GitModels.RawResult> results = analyzeNodes(submission, nodes, files);
-            repository.saveResults(submissionId, submission.experimentId(), nodes, results);
+            repository.saveResults(submissionId, submission.experimentId(), nodes,
+                    checkPrerequisites(results, repository.projectDependencies(submission)));
         } catch (RuntimeException exception) {
             String code = exception instanceof ApiException api ? api.code() : "GIT_ACCEPTANCE_FAILED";
             repository.fail(submissionId, code);
             log.warn("Git commit acceptance failed (submissionId={}, code={})", submissionId, code);
         }
+    }
+
+    static List<GitModels.RawResult> checkPrerequisites(List<GitModels.RawResult> results,
+                                                       List<GitSubmissionRepository.Dependency> dependencies) {
+        if (dependencies.isEmpty()) return results;
+        Set<Long> passed = new HashSet<>();
+        for (var edge : dependencies) if (edge.previouslyMet()) passed.add(edge.requiredId());
+        // Results from this commit override history even if the student resubmits a failing child.
+        for (var result : results) {
+            if ("meets".equals(result.decision())) passed.add(result.nodeId());
+            else passed.remove(result.nodeId());
+        }
+        boolean changed;
+        do {
+            changed = false;
+            for (var edge : dependencies) {
+                if (!passed.contains(edge.requiredId())) changed |= passed.remove(edge.nodeId());
+            }
+        } while (changed);
+        return results.stream().map(result -> {
+            if (!"meets".equals(result.decision()) || passed.contains(result.nodeId())) return result;
+            return new GitModels.RawResult(result.nodeId(), "unable_to_verify",
+                    "当前节点的代码检查符合要求，仍有前置成果未通过验收。", result.evidence(),
+                    List.of("查看节点依赖，补齐前置成果后重新验收。"), result.bugDraft(), result.criterionResults());
+        }).toList();
     }
 
     List<GitModels.RawResult> analyzeNodes(GitModels.SubmissionRecord submission,

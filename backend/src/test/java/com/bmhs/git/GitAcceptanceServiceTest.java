@@ -29,6 +29,22 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 class GitAcceptanceServiceTest {
+    @Test
+    void projectChecksBranchesTogetherAndPropagatesFailedRetestsAcrossJoins() {
+        var root = new GitModels.RawResult(1, "meets", "ok", List.of(), List.of(), null);
+        var part = new GitModels.RawResult(2, "meets", "ok", List.of(), List.of(), null);
+        var failed = new GitModels.RawResult(3, "does_not_meet", "fail", List.of(), List.of(), null);
+        var dependencies = List.of(new GitSubmissionRepository.Dependency(1, 2, false),
+                new GitSubmissionRepository.Dependency(1, 4, true),
+                new GitSubmissionRepository.Dependency(2, 3, true));
+        assertEquals(List.of(root, part), GitAcceptanceService.checkPrerequisites(List.of(root, part), dependencies));
+        assertEquals("unable_to_verify", GitAcceptanceService.checkPrerequisites(List.of(root), dependencies).get(0).decision());
+        var combined = GitAcceptanceService.checkPrerequisites(List.of(root, part, failed), dependencies);
+        assertEquals(List.of("unable_to_verify", "unable_to_verify", "does_not_meet"),
+                combined.stream().map(GitModels.RawResult::decision).toList());
+        assertEquals(List.of(root), GitAcceptanceService.checkPrerequisites(List.of(root), List.of()));
+    }
+
     private final GitSubmissionRepository repository = mock(GitSubmissionRepository.class);
     private final GiteaGateway gitea = mock(GiteaGateway.class);
     private final BugService bugService = mock(BugService.class);

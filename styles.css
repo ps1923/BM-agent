@@ -1539,6 +1539,14 @@ body { color:var(--shell-ink); background:#eef2fb; font-family:Inter,"Segoe UI",
 #appShell .bubble { width:190px; min-height:156px; padding:14px; border:1px solid rgba(174,191,224,.48); border-radius:14px; background:rgba(255,255,255,.84); box-shadow:0 10px 22px rgba(66,87,139,.075),inset 0 1px #fff; }
 #appShell .bubble h1 { font-size:13px; }
 #appShell .bubble p { font-size:10px; }
+#appShell .bubble.tree-node h1,
+#appShell .bubble.tree-node p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 #appShell .bubble.is-selected { border-color:#5976ff; box-shadow:0 0 0 2px rgba(83,108,255,.16),0 11px 26px rgba(66,87,139,.1); }
 #appShell .tree-edge { stroke:#69b6df; stroke-width:2.5; }
 #appShell .inspector { position:absolute; z-index:8; top:auto; right:12px; bottom:12px; left:12px; width:auto; height:auto; max-height:34%; min-height:225px; display:grid; grid-template-columns:1fr; border:1px solid rgba(255,255,255,.94); border-radius:16px; opacity:1; pointer-events:auto; transform:none; background:rgba(255,255,255,.84); box-shadow:0 14px 35px rgba(58,79,136,.1); backdrop-filter:blur(22px) saturate(140%); }

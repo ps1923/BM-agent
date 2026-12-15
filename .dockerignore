@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+backend/target
+backend/src/main/resources/static/online
+online-web/test-results
+online-web/playwright-report
+desktop/runtime
+

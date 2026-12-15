@@ -100,6 +100,8 @@ Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
 
 ## 当前教学与编码基线
 
+平台另提供引导式在线项目实验。教师可发布 Python 成绩分析七节点模板，学生在浏览器编辑指定文件、运行样例并提交快照，由独立 Worker 在 Docker 中验收。现有 Git 流程继续保留。在线实验部署、接口和验证边界见 [Online Lab 文档](docs/online-lab/05-部署与启动说明.md)及[功能验收报告](docs/online-lab/06-功能验收报告.md)。
+
 学生在本地 VS Code 等 IDE 中从事编码，自行创建 Git commit 并手动 push 到 BM-HS 为该实验运行实例配置的私有 Gitea 仓库。push 后，学生在 BM-HS 选择一个或多个节点并登记 commit SHA，系统只分析该仓库中已提交的固定版本；AI 按节点标准给出“符合、部分符合、不符合、无法判断”的验收建议、代码证据和修改建议。学生可以并行或跳过节点，AI 结果不自动评分，也不阻止继续学习。教师查看已提交 commit、代码差异和每个节点的验收记录，并保留最终评价权。
 
 Bug 经验按实验隔离：AI 只能起草案例；学生确认后提交，授权教师审核通过后才进入该实验的检索池。学生的本地未提交代码、DSH 对话和终端输出不会被自动收集。旧 DSH、在线编辑器、服务器工作区、终端和快照记录仅作为历史兼容数据，不作为新实验的编码入口。
@@ -147,7 +149,14 @@ Bug 经验按实验隔离：AI 只能起草案例；学生确认后提交，授�
                            Java 校验、布局、MySQL 事务落库
 ```
 
-规划结果是一棵有根树；节点按学生能否在单次学习中完成并自验、成果是否包含多个独立结果及能力跨度递归拆分，因此复杂路径可以达到 `3.1.1` 等多级结构，但不为凑层级添加空壳节点。每个节点包含 3–7 个具体任务。坐标、数据库 ID 和持久化均由 Java 后端控制；浏览器不会直连 MCP。
+### 实验目标树 0.2
+
+[harnesses/planner/skills/node-planning.md](harnesses/planner/skills/node-planning.md) 负责把已确认的需求拆成可验收成果。根节点代表交付物，分支按功能组织，知识点落实到文件和具体修改入口。小练习允许单节点，项目允许独立分支与跨分支依赖。每个节点至少一项任务，按成果确定数量。开发者可用 [两个对照场景](harnesses/planner/skills/evals/evals.json) 做回归检查。
+
+- `parent_key` 决定画布层级，`prerequisite_keys` 记录验收前置成果。节点可自由进入。规划服务依照依赖顺序与阶段计算推荐步骤，在第一项任务的 `validation_config` 写入 `order`、`workspace=shared` 与 `guide`（模板、相对路径、修改入口、知识点、阶段）。模板是共享项目的编辑指引，不执行命令或写入学生文件。
+- 预览按建议顺序说明开发路线，画布保持树形布局。Java 先保存全部节点，再写入前置成果指向验收节点的连线。使用现有 `generation_config.treeVersion` 和 `node_dependencies`，无需新增表。旧版 0.1 保持原依赖语义。上线时先更新后端再更新规划服务，已生成的草稿保留原版本。
+- Git 静态验收会检查同一次实验运行中最近已完成且符合当前准则的前置结果。同批提交可同时验收多个节点，本批结果优先。前置不满足时，上级节点不能判为符合。在线项目使用独立的模板、快照和判题队列。
+- `HARNESS_PROVIDER=deterministic` 使用本地规则和已确认的标准。模型模式会加载 Skill；校验失败后先修复一次，再回退到本地规则。无明确拆分边界时会提示补充标准，不能保证复现模型的细粒度分解。
 
 ## MySQL 数据库
 
@@ -189,6 +198,7 @@ database/migrations/20261022_add_git_global_settings.sql
 database/migrations/20261023_teacher_role_personal_center_course_git.sql
 database/migrations/20261027_node_acceptance_criteria.sql
 database/migrations/20261027_rag_index_retry.sql
+database/migrations/20261215_online_project_lab.sql
 ```
 
 迁移完成后先执行 `database/verify.sql`，确认认证、课程、Bug、补丁、诊断任务、教师评价和 Git 验收结构均为 `OK`，并确认 `task_progress_status` 为 `OK`、`inconsistent_task_progress_rows` 为 `0`，课程关键 CHECK 定义和 `ENFORCED` 状态匹配，再启动后端和前端。验证脚本会显式限定 `BM-sql`，缺少必要进度表时报告 `SKIPPED_MISSING_SCHEMA_OR_TABLE`；没有完成迁移时，不得进行正向页面验收。当前新增迁移只在隔离/本地测试库验证后使用；未经审批不得对生产库执行。
@@ -206,6 +216,16 @@ mysql --user=root --password --execute="SOURCE database/verify.sql"
 节点依赖是否形成多节点环、用户是否有权启动某个实验，以及实验和运行状态能否跳转，必须由后端服务在事务中验证；仅靠静态外键和 `CHECK` 约束无法完整表达这些规则。
 
 ## 本地运行 Harness 与后端
+
+在线实验前端与判题验证可使用下列命令。真实 Docker 和浏览器联调需要单独准备环境，详见[验收报告](docs/online-lab/06-功能验收报告.md)。
+
+~~~powershell
+npm --prefix online-web ci
+npm --prefix online-web run build
+npm --prefix online-web run test
+npm --prefix online-web run test:e2e
+.\.venv\Scripts\python.exe -m pytest judge/tests
+~~~
 
 以下为直接运行方式，不需要启动 Docker；Git 功能可连接另行部署的 Gitea。要求 Java 17、Maven 3.9+ 和 Python 3.11+，建议选择 Python 3.12 与 Harness 镜像保持一致。先检查命令实际指向的环境：
 

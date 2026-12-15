@@ -1,0 +1,178 @@
+{
+  "id": "score-analysis",
+  "version": 1,
+  "language": "python",
+  "environment": "python312",
+  "parameters": {
+    "PASS_SCORE": {
+      "type": "integer",
+      "min": 0,
+      "max": 100,
+      "default": 60
+    }
+  },
+  "nodes": [
+    {
+      "key": "passed",
+      "parentKey": "rate",
+      "prerequisiteKeys": [],
+      "entry": "passed(score)",
+      "title": "及格判定",
+      "task": "判断成绩是否达到 PASS_SCORE。",
+      "concept": "及格判定",
+      "file": "passed.py",
+      "ruleId": "score-analysis-v1",
+      "publicInputs": [
+        [
+          59
+        ],
+        [
+          60
+        ],
+        [
+          80
+        ]
+      ]
+    },
+    {
+      "key": "average",
+      "parentKey": "stats",
+      "prerequisiteKeys": [],
+      "entry": "average(scores)",
+      "title": "平均分",
+      "task": "计算平均分，空列表返回 0。",
+      "concept": "平均分",
+      "file": "average.py",
+      "ruleId": "score-analysis-v1",
+      "publicInputs": [
+        [
+          [
+            59,
+            60,
+            91
+          ]
+        ],
+        [
+          []
+        ]
+      ]
+    },
+    {
+      "key": "percent",
+      "parentKey": "render",
+      "prerequisiteKeys": [],
+      "entry": "percent(rate)",
+      "title": "百分比转换",
+      "task": "将比例格式化为一位小数的百分比。",
+      "concept": "百分比转换",
+      "file": "percent.py",
+      "ruleId": "score-analysis-v1",
+      "publicInputs": [
+        [
+          0.5
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "key": "rate",
+      "parentKey": "stats",
+      "prerequisiteKeys": [
+        "passed"
+      ],
+      "entry": "pass_rate(scores)",
+      "title": "及格率",
+      "task": "调用 passed 计算及格比例，空列表返回 0。",
+      "concept": "及格率",
+      "file": "rate.py",
+      "ruleId": "score-analysis-v1",
+      "publicInputs": [
+        [
+          [
+            59,
+            60
+          ]
+        ],
+        [
+          []
+        ]
+      ]
+    },
+    {
+      "key": "stats",
+      "parentKey": "report",
+      "prerequisiteKeys": [
+        "average",
+        "rate"
+      ],
+      "entry": "stats(scores)",
+      "title": "成绩统计",
+      "task": "返回平均分和及格率组成的列表。",
+      "concept": "成绩统计",
+      "file": "stats.py",
+      "ruleId": "score-analysis-v1",
+      "publicInputs": [
+        [
+          [
+            50,
+            60
+          ]
+        ],
+        [
+          []
+        ]
+      ]
+    },
+    {
+      "key": "render",
+      "parentKey": "report",
+      "prerequisiteKeys": [
+        "percent"
+      ],
+      "entry": "render(avg, rate)",
+      "title": "结果排版",
+      "task": "调用 percent，返回平均分和及格率文本。",
+      "concept": "结果排版",
+      "file": "render.py",
+      "ruleId": "score-analysis-v1",
+      "publicInputs": [
+        [
+          55,
+          0.5
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "key": "report",
+      "parentKey": null,
+      "prerequisiteKeys": [
+        "stats",
+        "render"
+      ],
+      "entry": "report(scores)",
+      "title": "生成成绩报告",
+      "task": "组合 stats 与 render，返回报告文本。",
+      "concept": "生成成绩报告",
+      "file": "report.py",
+      "ruleId": "score-analysis-v1",
+      "publicInputs": [
+        [
+          [
+            59,
+            60,
+            91
+          ]
+        ],
+        [
+          []
+        ]
+      ]
+    }
+  ]
+}

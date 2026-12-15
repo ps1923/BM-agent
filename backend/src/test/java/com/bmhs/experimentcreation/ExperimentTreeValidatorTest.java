@@ -15,6 +15,56 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ExperimentTreeValidatorTest {
     private final ExperimentTreeValidator validator = new ExperimentTreeValidator();
 
+    private PlanNode openNode(String key, String parent, int rank, String... requires) {
+        var task = new PlanTask("编写入口", "实现后测试", "test", Map.of("workspace", "shared", "order", rank,
+                "guide", Map.of("template", "python-function", "file", "main.py", "entry", key,
+                        "concept", "函数", "phase", "implement")));
+        return new PlanNode(key, parent, List.of(requires), "open", "all_tasks_completed",
+                parent == null ? 0 : 1, "实验", "功能" + key, "验证功能", 10, List.of(task));
+    }
+
+    private ExperimentTree guideTree(String template, String file, String entry) {
+        var task = new PlanTask("实现入口", "实现并验证入口", "test", Map.of(
+                "workspace", "shared", "order", 1, "guide", Map.of("phase", "implement",
+                "template", template, "file", file, "entry", entry, "concept", "边界条件")));
+        var node = new PlanNode("root", null, List.of(), "open", "all_tasks_completed",
+                0, "练习", "入口练习", "验证入口", 10, List.of(task));
+        return new ExperimentTree("0.2", "练习", List.of("交付"), List.of(node));
+    }
+
+    @Test
+    void checksGuideAgainstConfirmedStackAndFile() {
+        var python = Map.<String, Object>of("constraints", Map.of("required_stack", List.of("Python")));
+        var java = Map.<String, Object>of("constraints", Map.of("required_stack", List.of("Java")));
+        var mixed = Map.<String, Object>of("constraints", Map.of("required_stack", List.of("Python", "Java")));
+        validator.validate(guideTree("python-function", "src/stats.py", "average(scores)"), 20, python);
+        validator.validate(guideTree("java-method", "src/Main.java", "Main.run()"), 20, mixed);
+        validator.validate(guideTree("integration-test", "tests/test_stats.py", "test_stats"), 20, mixed);
+        assertThatThrownBy(() -> validator.validate(guideTree("java-method", "src/Main.java", "run()"), 20, python))
+                .hasMessageContaining("root").hasMessageContaining("python");
+        assertThatThrownBy(() -> validator.validate(guideTree("python-function", "stats.py", "run()"), 20, java))
+                .hasMessageContaining("root").hasMessageContaining("java");
+        assertThatThrownBy(() -> validator.validate(guideTree("python-function", "Main.java", "run()"), 20, python))
+                .hasMessageContaining("template").hasMessageContaining("Main.java");
+        assertThatThrownBy(() -> validator.validate(guideTree("python-function", "../stats.py", "run()"), 20, python))
+                .hasMessageContaining("路径");
+        assertThatThrownBy(() -> validator.validate(guideTree("java-method", "Main.java", "def run()"), 20, java))
+                .hasMessageContaining("entry");
+    }
+
+    @Test
+    void projectAllowsSharedPrerequisiteAndBranchJoinButRejectsCyclesAndMissingChildren() {
+        var root = openNode("root", null, 4, "api", "a", "b");
+        var api = openNode("api", "root", 1);
+        var a = openNode("a", "root", 2, "api");
+        var b = openNode("b", "root", 3, "api");
+        validator.validate(new ExperimentTree("0.2", "项目", List.of("交付"), List.of(root, a, b, api)), 50);
+        assertThatThrownBy(() -> validator.validate(new ExperimentTree("0.2", "项目", List.of("交付"),
+                List.of(root, a, b, openNode("api", "root", 1, "b"))), 50)).hasMessageContaining("顺序冲突");
+        assertThatThrownBy(() -> validator.validate(new ExperimentTree("0.2", "项目", List.of("交付"),
+                List.of(openNode("root", null, 4, "api", "a"), a, b, api)), 50)).hasMessageContaining("缺少子成果");
+    }
+
     @Test
     void acceptsRootedDependencyTree() {
         validator.validate(tree(false), 600);

@@ -276,6 +276,8 @@ let activeTreeNodes = [];
 let selectedTreeNode = null;
 let treeEdgeLayer = null;
 let activeExperimentId = null;
+let onlineCanvasPublications = [];
+let onlineCanvasPointer = null;
 let activeRun = null;
 let currentGitBugDraftContext = null;
 let activeGitRepository = null;
@@ -2756,6 +2758,19 @@ function getCanvasAnchorNode(nodes, renderedRootKey) {
     || null;
 }
 
+function nodeGuideText(node, nodes) {
+  const config = node.tasks?.[0]?.validationConfig;
+  if (node.unlockRule !== 'open' || !config?.guide) return '';
+  const { file, entry, concept, template } = config.guide;
+  const required = (node.prerequisiteKeys || []).map(key =>
+    nodes.find(item => item.key === key)?.title || key);
+  return [
+    '建议第 ' + config.order + ' 步 · ' + concept,
+    '共享项目 ' + file + ' · ' + entry + '（' + template + '）',
+    required.length ? '验收前需完成 ' + required.join('、') : '可独立验收',
+  ].join('。');
+}
+
 function renderCanvas() {
   bubble.style.left = `${bubbleX}px`;
   bubble.style.top = `${bubbleY}px`;
@@ -2819,11 +2834,13 @@ function selectTreeNode(element) {
   recordBugButton.disabled = true;
   if (selectedTreeNode) {
     inspector.querySelector('h2').textContent = selectedTreeNode.title;
-    inspector.querySelector('.inspector-intro').textContent = selectedTreeNode.description;
+    const guide = nodeGuideText(selectedTreeNode, activeTreeNodes);
+    inspector.querySelector('.inspector-intro').textContent = [selectedTreeNode.description, guide].filter(Boolean).join(' ');
     inspector.querySelector('.inspector-sequence span').textContent =
       buildTreeNodeNumbers(activeTreeNodes).get(selectedTreeNode.key) || selectedTreeNode.key;
     inspector.querySelector('.node-fact:nth-child(1) dd').textContent = `约 ${selectedTreeNode.estimatedMinutes} 分钟`;
-    inspector.querySelector('.node-fact:nth-child(3) dd').textContent = '在本地 IDE 中创建和编辑项目';
+    inspector.querySelector('.node-fact:nth-child(3) dd').textContent = guide
+      ? selectedTreeNode.tasks[0].validationConfig.guide.file : '在本地 IDE 中创建和编辑项目';
     inspector.querySelector('.node-fact:nth-child(4) dd').textContent = selectedTreeNode.title;
     renderNodeAcceptanceCriteria(selectedTreeNode);
     const taskList = editorView.querySelector('.task-list');
@@ -3004,7 +3021,8 @@ function renderExperimentTree(nodes) {
     element.dataset.treeNodeKey = node.key;
     element.querySelector('.bubble-sequence').textContent = nodeNumbers.get(node.key) || node.key;
     element.querySelector('h1').textContent = node.title;
-    element.querySelector('p').textContent = node.description;
+    const step = node.unlockRule === 'open' && node.tasks?.[0]?.validationConfig?.order;
+    element.querySelector('p').textContent = step ? '建议第 ' + step + ' 步 · ' + node.description : node.description;
     if (index > 0) {
       bindTreeNode(element);
       canvasView.append(element);
@@ -3013,7 +3031,9 @@ function renderExperimentTree(nodes) {
   bubbleX = canvasView.clientWidth / 2;
   bubbleY = 250;
   renderCanvas();
-  const initialNode = activeTreeNodes.find((node) => !node.parentKey) || activeTreeNodes[0];
+  const initialNode = activeTreeNodes.find(node =>
+    node.unlockRule === 'open' && node.tasks?.[0]?.validationConfig?.order === 1)
+    || activeTreeNodes.find((node) => !node.parentKey) || activeTreeNodes[0];
   const initialElement = canvasView.querySelector(`.bubble.tree-node[data-tree-node-key="${CSS.escape(initialNode.key)}"]`);
   if (initialElement) selectTreeNode(initialElement);
 }
@@ -3044,6 +3064,12 @@ function openExperiment(experimentId) {
 }
 
 function renderExperimentCanvas(experimentId) {
+  onlineCanvasPublications = [];
+  if (getCurrentUser()?.role === 'student' && /^\d+$/.test(String(experimentId)) && !window.BMFrontendPreview?.enabled) {
+    void apiRequest('/online/experiments/' + encodeURIComponent(experimentId) + '/publications')
+      .then(items => { if (activeExperimentId === String(experimentId)) onlineCanvasPublications = items; })
+      .catch(() => {});
+  }
   loginView.classList.remove('is-visible');
   studentView.classList.remove('is-visible');
   teacherView.classList.remove('is-visible');
@@ -5335,6 +5361,11 @@ function renderPlanPreview(plan) {
     : `节点预计合计约 ${formatDurationMinutes(totalEstimatedMinutes)}。实际用时会因基础和进度不同而变化。`;
   planDifficulty.textContent = selectedDifficulty;
   planPurpose.textContent = plan.purpose.join('；');
+  const steps = plan.nodes.filter(node => node.unlockRule === 'open' && node.tasks?.[0]?.validationConfig?.order)
+    .sort((a, b) => a.tasks[0].validationConfig.order - b.tasks[0].validationConfig.order);
+  if (steps.length) {
+    planPurpose.textContent += '。可自由进入节点，建议开发顺序为 ' + steps.map(node => node.title).join(' → ');
+  }
   planNodes.replaceChildren();
   const nodeNumbers = buildTreeNodeNumbers(plan.nodes);
   const children = new Map();
@@ -5356,7 +5387,8 @@ function renderPlanPreview(plan) {
       ? `约 ${planNode.estimatedMinutes} 分钟`
       : '时长待确认';
     node.querySelector('.plan-node-minutes').textContent = estimatedMinutes;
-    node.querySelector('.plan-node-description').textContent = planNode.description;
+    const guide = nodeGuideText(planNode, plan.nodes);
+    node.querySelector('.plan-node-description').textContent = [planNode.description, guide].filter(Boolean).join(' ');
     const validationLabels = {
       manual: '人工 / 自检',
       command: '运行命令',
@@ -5921,3 +5953,50 @@ async function restoreSession() {
 
 window.addEventListener('hashchange', () => void resolveCurrentRoute());
 restoreSession();
+
+// Online labs are served by the API application and share its session cookie.
+for (const [view, role] of [['studentView', 'student'], ['teacherView', 'teacher']]) {
+  const heading = document.querySelector('#' + view + ' .dashboard-heading');
+  if (!heading) continue;
+  const link = document.createElement('a');
+  link.className = 'secondary-action';
+  link.textContent = role === 'teacher' ? '在线实验发布' : '在线项目实验';
+  try {
+    const api = new URL(API_BASE_URL, window.location.href);
+    if (!['http:', 'https:'].includes(api.protocol)) continue;
+    link.href = api.origin + '/online/index.html#/' + role;
+    heading.append(link);
+  } catch { /* Online web requires an HTTP API endpoint. */ }
+}
+
+canvasView.addEventListener('pointerdown', event => {
+  onlineCanvasPointer = { x: event.clientX, y: event.clientY, dragged: false };
+}, true);
+canvasView.addEventListener('pointermove', event => {
+  if (onlineCanvasPointer && Math.hypot(event.clientX - onlineCanvasPointer.x, event.clientY - onlineCanvasPointer.y) > 6)
+    onlineCanvasPointer.dragged = true;
+}, true);
+canvasView.addEventListener('click', event => {
+  const node = event.target.closest?.('.tree-node[data-tree-node-key]');
+  if (!node || !onlineCanvasPointer || onlineCanvasPointer.dragged || !onlineCanvasPublications.length) return;
+  if (Math.hypot(event.clientX - onlineCanvasPointer.x, event.clientY - onlineCanvasPointer.y) > 6) return;
+  const key = node.dataset.treeNodeKey;
+  const open = async publication => {
+    try {
+      const project = await apiRequest('/online/publications/' + publication.id + '/projects', { method: 'POST' });
+      const api = new URL(API_BASE_URL, window.location.href);
+      const templateKey = publication.nodeMapping?.[key] || key;
+      window.location.assign(api.origin + '/online/index.html#/work/' + project.projectId + '/' + encodeURIComponent(templateKey));
+    } catch (error) { setStartNodeStatus(error.message || '在线工作台打开失败'); }
+  };
+  if (onlineCanvasPublications.length === 1) { void open(onlineCanvasPublications[0]); return; }
+  let choices = inspector.querySelector('.online-publication-choices');
+  if (!choices) { choices = document.createElement('div'); choices.className = 'online-publication-choices'; inspector.append(choices); }
+  choices.replaceChildren();
+  for (const publication of onlineCanvasPublications) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.textContent = publication.class_name + ' · ' + publication.title;
+    button.addEventListener('click', () => void open(publication));
+    choices.append(button);
+  }
+}, false);

@@ -111,6 +111,30 @@ services:
       - gitea-net
     restart: unless-stopped
 
+  online-judge:
+    profiles: ["online"]
+    build:
+      context: .
+      dockerfile: judge/Dockerfile
+    environment:
+      ONLINE_DB_HOST: ${ONLINE_DB_HOST:-host.docker.internal}
+      ONLINE_DB_PORT: ${ONLINE_DB_PORT:-3306}
+      ONLINE_DB_NAME: ${ONLINE_DB_NAME:-BM-sql}
+      ONLINE_DB_USER: ${DB_USER:-bm_app}
+      ONLINE_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      ONLINE_PYTHON_IMAGE: bmhs-online-python:3.12
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  online-python-image:
+    profiles: ["online-build"]
+    image: bmhs-online-python:3.12
+    build:
+      context: ./judge/environments/python
+
 networks:
   requirements-net: {}
   planner-net: {}

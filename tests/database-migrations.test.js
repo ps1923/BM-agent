@@ -287,3 +287,21 @@ test('check-clause normalization removes MySQL formatting but preserves logical 
   assert.equal(normalize(literalWithBackslash), "status='path\\\\name'");
   assert.equal(normalize(literalWithEscapedApostrophe), "message='student's work'");
 });
+
+test('online lab migration is additive and retains snapshot and student uniqueness', async () => {
+  const sql = await read('../database/migrations/20261215_online_project_lab.sql');
+  const schema = await read('../database/schema.sql');
+  const verify = await read('../database/verify.sql');
+  assert.doesNotMatch(sql, /\bDROP\s+(TABLE|DATABASE)|\bTRUNCATE\b/i);
+  for (const name of ['online_classes', 'online_class_members', 'online_template_versions',
+    'online_publications', 'online_node_bindings', 'online_test_cases', 'online_projects',
+    'online_project_files', 'online_snapshots', 'online_snapshot_files', 'online_jobs',
+    'online_case_results', 'online_node_progress']) {
+    assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS ' + name));
+    assert.ok(verify.includes("'" + name + "'"));
+  }
+  assert.ok(schema.includes(sql.trim()));
+  assert.match(sql, /UNIQUE KEY uq_online_project\(publication_id,student_id\)/);
+  assert.match(sql, /UNIQUE KEY uq_online_snapshot_version\(project_id,version_no\)/);
+  assert.match(sql, /UNIQUE KEY uq_online_snapshot_request\(project_id,request_id\)/);
+});

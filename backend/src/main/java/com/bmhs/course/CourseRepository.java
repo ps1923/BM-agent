@@ -169,7 +169,8 @@ public class CourseRepository {
 
     public MaterializedExperiment findExperiment(long experimentId, long userId) {
         List<MaterializedExperimentHeader> headers = jdbc.query("""
-                SELECT e.id, e.name, e.description, e.difficulty, e.duration_minutes
+                SELECT e.id, e.name, e.description, e.difficulty, e.duration_minutes,
+                       JSON_UNQUOTE(JSON_EXTRACT(e.generation_config, '$.treeVersion')) AS tree_version
                 FROM experiments e
                 WHERE e.id = ? AND (
                     e.creator_id = ? OR EXISTS (
@@ -182,7 +183,7 @@ public class CourseRepository {
                 )
                 """, (rs, rowNum) -> new MaterializedExperimentHeader(rs.getLong("id"),
                 rs.getString("name"), rs.getString("description"), rs.getString("difficulty"),
-                rs.getInt("duration_minutes")), experimentId, userId, userId);
+                rs.getInt("duration_minutes"), "0.2".equals(rs.getString("tree_version"))), experimentId, userId, userId);
         if (headers.isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "EXPERIMENT_NOT_FOUND", "实验不存在或当前用户无权访问");
         }
@@ -232,9 +233,26 @@ public class CourseRepository {
             }
             return null;
         }, experimentId, experimentId);
+        Map<Long, List<String>> prerequisites = new HashMap<>();
+        if (header.project()) {
+            jdbc.query("""
+                    SELECT d.to_node_id, n.sequence_code
+                    FROM node_dependencies d JOIN experiment_nodes n
+                      ON n.experiment_id = d.experiment_id AND n.id = d.from_node_id
+                    WHERE d.experiment_id = ? AND d.relation_type = 'prerequisite' ORDER BY d.id
+                    """, rs -> {
+                while (rs.next()) {
+                    prerequisites.computeIfAbsent(rs.getLong("to_node_id"), ignored -> new ArrayList<>())
+                            .add(rs.getString("sequence_code"));
+                }
+                return null;
+            }, experimentId);
+        }
         List<PositionedNode> nodes = rows.stream().map(row -> {
             CriteriaRow criteria = criteriaByNode.get(row.id());
             return new PositionedNode(row.key(), row.parentKey(),
+                header.project() ? prerequisites.getOrDefault(row.id(), List.of()) : null,
+                header.project() ? "open" : null, "all_tasks_completed",
                 depth(row, byKey), row.stageName(), row.name(), row.description(), row.estimatedMinutes(),
                 tasks.getOrDefault(row.key(), List.of()), row.canvasX(), row.canvasY(), row.id(),
                 criteria == null ? List.of() : criteria.criteria(), criteria == null ? null : criteria.version(),
@@ -256,7 +274,7 @@ public class CourseRepository {
     }
 
     private record MaterializedExperimentHeader(long id, String name, String description,
-                                                String difficulty, int durationMinutes) {}
+                                                String difficulty, int durationMinutes, boolean project) {}
 
     private record NodeRow(long id, String key, String parentKey, String stageName, String name, String description,
                            int estimatedMinutes, java.math.BigDecimal canvasX, java.math.BigDecimal canvasY) {}

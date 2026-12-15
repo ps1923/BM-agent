@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -92,11 +93,38 @@ class AcceptanceCriterion(ContractModel):
     expected_evidence: str = Field(min_length=2, max_length=1000)
 
 
+class NodeGuide(ContractModel):
+    phase: Literal["design", "setup", "implement", "integrate", "verify"]
+    template: Literal["python-function", "python-program", "java-method", "java-program",
+                      "project-module", "integration-test"]
+    file: str = Field(min_length=1, max_length=240)
+    entry: str = Field(min_length=1, max_length=160)
+    concept: str = Field(min_length=1, max_length=160)
+
+    @model_validator(mode="after")
+    def validate_location(self) -> "NodeGuide":
+        if any(c in self.file for c in '\\:*?"<>|') or any(ord(c) < 32 for c in self.file):
+            raise ValueError("use a project-relative file with forward slashes")
+        if any(not part.strip() or part.strip() in {".", ".."} for part in self.file.split("/")):
+            raise ValueError("invalid project-relative path")
+        if not self.entry.strip() or not self.concept.strip():
+            raise ValueError("entry and concept cannot be blank")
+        extension = {"python-function": ".py", "python-program": ".py",
+                     "java-method": ".java", "java-program": ".java"}.get(self.template)
+        if extension and not self.file.casefold().endswith(extension):
+            raise ValueError(f"template {self.template} expects file extension {extension}, got {self.file}")
+        if self.template.startswith("python-") and re.search(r"\b(?:public|private|protected|static)\s+|\.java\b", self.entry):
+            raise ValueError("Python template conflicts with Java entry")
+        if self.template.startswith("java-") and re.search(r"\bdef\s+|\.py\b", self.entry):
+            raise ValueError("Java template conflicts with Python entry")
+        return self
+
+
 class PlanNode(ContractModel):
     key: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,29}$")
     parent_key: str | None = None
     prerequisite_keys: list[str] = Field(default_factory=list)
-    unlock_rule: Literal["all_prerequisites_completed"] = "all_prerequisites_completed"
+    unlock_rule: Literal["all_prerequisites_completed", "open"] = "all_prerequisites_completed"
     completion_rule: Literal["all_tasks_completed"] = "all_tasks_completed"
     depth: int = Field(ge=0, le=8)
     stage: str = Field(min_length=2, max_length=150)
@@ -108,7 +136,7 @@ class PlanNode(ContractModel):
 
 
 class ExperimentTree(ContractModel):
-    schema_version: Literal["0.1"] = "0.1"
+    schema_version: Literal["0.1", "0.2"] = "0.1"
     title: str = Field(min_length=2, max_length=150)
     purpose: list[str] = Field(min_length=1, max_length=8)
     nodes: list[PlanNode] = Field(min_length=1, max_length=80)
@@ -122,13 +150,18 @@ class ExperimentTree(ContractModel):
         if len(roots) != 1 or roots[0].depth != 0:
             raise ValueError("tree must have exactly one depth-0 root")
         for node in self.nodes:
+            if self.schema_version == "0.2":
+                if node.unlock_rule != "open":
+                    raise ValueError("0.2 nodes allow free navigation")
+            elif node.unlock_rule != "all_prerequisites_completed":
+                raise ValueError("legacy unlock rule required")
             if node.parent_key is not None:
                 parent = by_key.get(node.parent_key)
                 if parent is None or node.depth != parent.depth + 1:
                     raise ValueError(f"invalid parent for {node.key}")
-                if node.prerequisite_keys != [node.parent_key]:
+                if self.schema_version == "0.1" and node.prerequisite_keys != [node.parent_key]:
                     raise ValueError(f"prerequisites must match parent for {node.key}")
-            elif node.prerequisite_keys:
+            elif self.schema_version == "0.1" and node.prerequisite_keys:
                 raise ValueError("root node cannot have prerequisites")
             seen: set[str] = set()
             cursor = node
@@ -140,4 +173,38 @@ class ExperimentTree(ContractModel):
                 if parent is None:
                     raise ValueError(f"invalid parent for {cursor.key}")
                 cursor = parent
+        if self.schema_version == "0.2":
+            self._order_project(by_key)
         return self
+
+    def _order_project(self, by_key: dict[str, PlanNode]) -> None:
+        # Structural parents collect child results. Extra dependencies may cross branches.
+        phases = ("design", "setup", "implement", "integrate", "verify")
+        pending = {}
+        priority = {}
+        for index, node in enumerate(self.nodes):
+            dependencies = set(node.prerequisite_keys)
+            if len(dependencies) != len(node.prerequisite_keys) or not dependencies <= by_key.keys():
+                raise ValueError(f"duplicate or missing prerequisite for {node.key}")
+            if node.parent_key and node.key not in by_key[node.parent_key].prerequisite_keys:
+                raise ValueError(f"{node.parent_key} must collect child {node.key}")
+            config = node.tasks[0].validation_config
+            try:
+                guide = NodeGuide.model_validate(config.get("guide"))
+            except ValueError as error:
+                raise ValueError(f"invalid guide for node {node.key}: {error}") from error
+            if any(t.validation_config.get("guide") is not None for t in node.tasks[1:]):
+                raise ValueError(f"only the first task can define a guide for {node.key}")
+            if any(n.parent_key == node.key for n in self.nodes) and guide.phase not in {"integrate", "verify"}:
+                raise ValueError(f"branch {node.key} needs integration or verification work")
+            priority[node.key] = (phases.index(guide.phase), index)
+            pending[node.key] = dependencies
+        for rank in range(1, len(by_key) + 1):
+            ready = [key for key, deps in pending.items() if not deps]
+            if not ready:
+                raise ValueError("acceptance dependencies contain a cycle")
+            key = min(ready, key=priority.get)
+            pending.pop(key)
+            by_key[key].tasks[0].validation_config.update(workspace="shared", order=rank)
+            for deps in pending.values():
+                deps.discard(key)

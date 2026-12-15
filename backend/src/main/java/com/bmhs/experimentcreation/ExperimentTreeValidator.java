@@ -9,8 +9,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @Component
 public class ExperimentTreeValidator {
@@ -18,11 +20,16 @@ public class ExperimentTreeValidator {
     private static final Set<String> VALIDATION_TYPES = Set.of("manual", "command", "test", "agent");
 
     public void validate(ExperimentTree tree, int durationMinutes) {
+        validate(tree, durationMinutes, Map.of());
+    }
+
+    public void validate(ExperimentTree tree, int durationMinutes, Map<String, Object> intent) {
         List<String> errors = new ArrayList<>();
         if (tree == null || tree.nodes() == null) {
             fail(List.of("计划中没有节点"));
         }
-        if (!"0.1".equals(tree.schemaVersion())) errors.add("计划协议版本不受支持");
+        boolean project = "0.2".equals(tree.schemaVersion());
+        if (!project && !"0.1".equals(tree.schemaVersion())) errors.add("计划协议版本不受支持");
         if (blankOrLong(tree.title(), 150)) errors.add("实验名称长度不合法");
         if (tree.purpose() == null || tree.purpose().isEmpty() || tree.purpose().size() > 8
                 || tree.purpose().stream().anyMatch(item -> item == null || item.isBlank())) {
@@ -54,7 +61,7 @@ public class ExperimentTreeValidator {
             if (node.estimatedMinutes() <= 0 || node.estimatedMinutes() > 1440) {
                 errors.add("单节点预计工时必须在 1–1440 分钟之间: " + node.key());
             }
-            if (!"all_prerequisites_completed".equals(node.unlockRule())) {
+            if (!(project ? "open" : "all_prerequisites_completed").equals(node.unlockRule())) {
                 errors.add("节点解锁规则不受支持: " + node.key());
             }
             if (!"all_tasks_completed".equals(node.completionRule())) {
@@ -102,10 +109,10 @@ public class ExperimentTreeValidator {
         }
         if (roots != 1) errors.add("实验树必须且只能有一个根节点");
 
-        for (PlanNode node : tree.nodes()) {
+        for (PlanNode node : byKey.values()) {
             if (node.parentKey() == null) {
                 if (node.depth() != 0) errors.add("根节点深度必须为 0");
-                if (node.prerequisiteKeys() != null && !node.prerequisiteKeys().isEmpty()) {
+                if (!project && node.prerequisiteKeys() != null && !node.prerequisiteKeys().isEmpty()) {
                     errors.add("根节点不能有前置节点");
                 }
                 continue;
@@ -116,16 +123,98 @@ public class ExperimentTreeValidator {
             } else if (node.depth() != parent.depth() + 1) {
                 errors.add("节点深度与父节点不一致: " + node.key());
             }
-            if (node.prerequisiteKeys() == null
+            if (project) {
+                if (parent != null && !parent.prerequisiteKeys().contains(node.key())) {
+                    errors.add("汇合节点缺少子成果: " + node.key());
+                }
+            } else if (node.prerequisiteKeys() == null
                     || node.prerequisiteKeys().size() != 1
                     || !node.parentKey().equals(node.prerequisiteKeys().get(0))) {
                 errors.add("节点前置必须且只能指向 parentKey: " + node.key());
             }
         }
 
+        if (project) validateWorkflow(byKey, intent, errors);
         detectCycles(byKey, errors);
         if (totalMinutes <= 0) errors.add("节点预计工时必须大于零");
         if (!errors.isEmpty()) fail(errors);
+    }
+
+    // A strict topological order rules out cycles without imposing that order on navigation.
+    private void validateWorkflow(Map<String, PlanNode> nodes, Map<String, Object> intent, List<String> errors) {
+        Map<String, Integer> order = new HashMap<>();
+        Set<Integer> used = new HashSet<>();
+        Set<String> languages = confirmedLanguages(intent);
+        for (PlanNode node : nodes.values()) {
+            if (node.tasks() == null || node.tasks().isEmpty() || node.tasks().get(0) == null) continue;
+            Map<String, Object> config = node.tasks().get(0).validationConfig();
+            if (config == null || !"shared".equals(config.get("workspace"))
+                    || !(config.get("guide") instanceof Map<?, ?> guide)
+                    || !(guide.get("template") instanceof String template)
+                    || !Set.of("python-function", "python-program", "java-method", "java-program",
+                               "project-module", "integration-test").contains(template)
+                    || !(config.get("order") instanceof Number rank)
+                    || rank.doubleValue() != rank.intValue() || rank.intValue() < 1
+                    || rank.intValue() > nodes.size() || !used.add(rank.intValue())) {
+                errors.add("缺少有效的共享项目模板或开发顺序: " + node.key());
+                continue;
+            }
+            validateGuide(node.key(), guide, languages, errors);
+            order.put(node.key(), rank.intValue());
+        }
+        for (PlanNode node : nodes.values()) {
+            Set<String> seen = new HashSet<>();
+            for (String key : node.prerequisiteKeys()) {
+                if (!seen.add(key) || !order.containsKey(key)
+                        || order.get(key) >= order.getOrDefault(node.key(), 0)) {
+                    errors.add("验收依赖重复、缺失或顺序冲突: " + node.key());
+                }
+            }
+        }
+    }
+
+    private Set<String> confirmedLanguages(Map<String, Object> intent) {
+        Set<String> result = new HashSet<>();
+        if (intent == null || !(intent.get("constraints") instanceof Map<?, ?> constraints)
+                || !(constraints.get("required_stack") instanceof List<?> stack)) return result;
+        String text = stack.toString().toLowerCase(Locale.ROOT);
+        for (String language : List.of("python", "java", "javascript", "typescript", "kotlin", "go", "c#")) {
+            if (Pattern.compile("(?<![a-z0-9])" + Pattern.quote(language) + "(?![a-z0-9])")
+                    .matcher(text).find()) result.add(language);
+        }
+        return result;
+    }
+
+    private void validateGuide(String key, Map<?, ?> guide, Set<String> languages, List<String> errors) {
+        String template = guide.get("template") instanceof String s ? s : "";
+        String file = guide.get("file") instanceof String s ? s : "";
+        String entry = guide.get("entry") instanceof String s ? s : "";
+        String concept = guide.get("concept") instanceof String s ? s : "";
+        String phase = guide.get("phase") instanceof String s ? s : "";
+        if (!Set.of("design", "setup", "implement", "integrate", "verify").contains(phase)
+                || entry.isBlank() || entry.length() > 160 || concept.isBlank() || concept.length() > 160
+                || file.isBlank() || file.length() > 240 || file.matches(".*[\\\\:*?\"<>|\\p{Cntrl}].*")
+                || java.util.Arrays.stream(file.split("/", -1)).anyMatch(part -> part.isBlank()
+                    || part.trim().equals(".") || part.trim().equals(".."))) {
+            errors.add("节点模板路径或入口不合法: " + key);
+            return;
+        }
+        String lowerFile = file.toLowerCase(Locale.ROOT);
+        String templateLanguage = template.startsWith("python-") ? "python" : template.startsWith("java-") ? "java" : "";
+        if ((!templateLanguage.isEmpty() && !lowerFile.endsWith(templateLanguage.equals("python") ? ".py" : ".java"))
+                || (templateLanguage.equals("python") && entry.matches("(?s).*(\\b(public|private|protected|static)\\s+|\\.java\\b).*"))
+                || (templateLanguage.equals("java") && entry.matches("(?s).*(\\bdef\\s+|\\.py\\b).*"))) {
+            errors.add("节点 template、file 或 entry 冲突: " + key + " " + template + " " + file);
+        }
+        Map<String, String> extensions = Map.of(".py", "python", ".java", "java", ".js", "javascript",
+                ".ts", "typescript", ".kt", "kotlin", ".go", "go", ".cs", "c#");
+        String fileLanguage = extensions.entrySet().stream().filter(e -> lowerFile.endsWith(e.getKey()))
+                .map(Map.Entry::getValue).findFirst().orElse("");
+        for (String language : List.of(templateLanguage, fileLanguage)) {
+            if (!language.isEmpty() && !languages.isEmpty() && !languages.contains(language)) {
+                errors.add("节点 " + key + " 的 template/file 使用 " + language + "，期望已确认技术栈 " + languages);
+            }
+        }
     }
 
     private void detectCycles(Map<String, PlanNode> byKey, List<String> errors) {

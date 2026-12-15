@@ -263,11 +263,11 @@ public class CreationRepository {
         return nodeId;
     }
 
-    public void insertDependency(long experimentId, long parentId, long childId) {
+    public void insertDependency(long experimentId, long requiredId, long dependentId) {
         jdbc.update("""
                 INSERT INTO node_dependencies (experiment_id, from_node_id, to_node_id, relation_type)
                 VALUES (?, ?, ?, 'prerequisite')
-                """, experimentId, parentId, childId);
+                """, experimentId, requiredId, dependentId);
     }
 
     public void insertTask(long experimentId, long nodeId, CreationModels.PlanTask task, int sortOrder) {

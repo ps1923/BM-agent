@@ -91,6 +91,28 @@ public class GitSubmissionRepository {
                 encrypted, runId);
     }
 
+    record Dependency(long nodeId, long requiredId, boolean previouslyMet) {}
+
+    List<Dependency> projectDependencies(GitModels.SubmissionRecord submission) {
+        // Only a checked result from this run under the current criterion version counts.
+        return jdbc.query("""
+                SELECT d.to_node_id, d.from_node_id, (
+                    SELECT r.decision = 'meets' AND r.criteria_version = (
+                        SELECT MAX(c.version) FROM experiment_node_acceptance_criteria c
+                        WHERE c.node_id = d.from_node_id AND c.experiment_id = d.experiment_id
+                    )
+                    FROM git_acceptance_results r JOIN git_submissions s ON s.id = r.submission_id
+                    WHERE s.run_id = ? AND s.status = 'completed' AND s.id < ?
+                      AND r.node_id = d.from_node_id AND r.experiment_id = d.experiment_id
+                    ORDER BY s.id DESC LIMIT 1
+                ) AS previously_met
+                FROM node_dependencies d JOIN experiments e ON e.id = d.experiment_id
+                WHERE d.experiment_id = ? AND d.relation_type = 'prerequisite'
+                  AND JSON_UNQUOTE(JSON_EXTRACT(e.generation_config, '$.treeVersion')) = '0.2'
+                """, (rs, row) -> new Dependency(rs.getLong("to_node_id"), rs.getLong("from_node_id"),
+                        rs.getBoolean("previously_met")), submission.runId(), submission.id(), submission.experimentId());
+    }
+
     public void markRepositoryReady(long runId, long repoId) {
         jdbc.update("UPDATE git_repositories SET gitea_repo_id = ?, status = 'ready', last_error_code = NULL WHERE run_id = ?",
                 repoId, runId);

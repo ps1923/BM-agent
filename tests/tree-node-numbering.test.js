@@ -9,7 +9,7 @@ const numberingStart = app.indexOf('function compareTreeSiblings');
 const numberingEnd = app.indexOf('\nfunction renderCanvas', numberingStart);
 assert.ok(numberingStart >= 0 && numberingEnd > numberingStart, 'tree numbering helpers must exist');
 const treeHelpers = runInNewContext(
-  `(() => { ${app.slice(numberingStart, numberingEnd).trim()}\n return { buildTreeNodeNumbers, getCanvasAnchorNode }; })()`,
+  `(() => { ${app.slice(numberingStart, numberingEnd).trim()}\n return { buildTreeNodeNumbers, getCanvasAnchorNode, nodeGuideText }; })()`,
 );
 const { buildTreeNodeNumbers, getCanvasAnchorNode } = treeHelpers;
 
@@ -93,4 +93,14 @@ test('legacy trees with multiple roots receive unique hierarchical labels', () =
     'legacy-child-b': '2.1',
   });
   assert.equal(getCanvasAnchorNode(nodes, 'legacy-root-a').key, 'legacy-root-a');
+});
+
+test('project guide separates suggested order and acceptance dependencies from layout', () => {
+  const guide = { file: 'src/Main.java', entry: 'borrow(id)', concept: '集合', template: 'java-method' };
+  const node = { unlockRule: 'open', parentKey: 'root', prerequisiteKeys: ['base', 'check'],
+    tasks: [{ validationConfig: { order: 4, guide } }] };
+  const nodes = [{ key: 'base', title: '接口' }, { key: 'check', title: '查重' }];
+  assert.match(treeHelpers.nodeGuideText(node, nodes), /第 4 步.*集合.*src\/Main\.java.*borrow.*接口、查重/);
+  assert.equal(treeHelpers.nodeGuideText({ ...node, unlockRule: 'all_prerequisites_completed' }, nodes), '');
+  assert.match(treeHelpers.nodeGuideText({ ...node, prerequisiteKeys: [] }, nodes), /可独立验收/);
 });

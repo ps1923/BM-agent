@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import json
 import os
+from contextvars import ContextVar
 from typing import Any
 
 import httpx
+
+provider_metadata: ContextVar[dict[str, str | None]] = ContextVar("provider_metadata", default={})
 
 
 class ProviderError(RuntimeError):
@@ -44,6 +47,7 @@ async def generate_json(
 
     api_key = os.getenv("AI_API_KEY")
     model = os.getenv(model_env)
+    provider_metadata.set({"requested_model": model, "response_model": None, "system_fingerprint": None})
     base_url = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
     if not api_key or not model:
         raise ProviderError(f"AI_API_KEY and {model_env} are required")
@@ -73,7 +77,10 @@ async def generate_json(
     if response.is_error:
         raise ProviderError(f"model request failed with HTTP {response.status_code}")
     try:
-        content = response.json()["choices"][0]["message"]["content"]
+        payload = response.json()
+        provider_metadata.set({"requested_model": model, "response_model": payload.get("model"),
+                               "system_fingerprint": payload.get("system_fingerprint")})
+        content = payload["choices"][0]["message"]["content"]
         return parse_json_object(content)
     except (KeyError, IndexError, TypeError) as exc:
         raise ProviderError("model returned invalid JSON") from exc

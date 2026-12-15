@@ -161,7 +161,7 @@ public class ExperimentCreationService {
     private ExperimentTree generateValidTree(CreationRepository.SessionRecord session) {
         ExperimentTree tree = harness.generateTree(
                 session.confirmedIntent(), session.durationMinutes(), session.difficulty());
-        validator.validate(tree, session.durationMinutes());
+        validator.validate(tree, session.durationMinutes(), session.confirmedIntent().intent());
         return tree;
     }
 
@@ -191,7 +191,8 @@ public class ExperimentCreationService {
         long experimentId = repository.insertExperiment(userId, session.plan().title(), learningGoal, description,
                 session.difficulty(), session.durationMinutes(), gson.toJson(Map.of(
                         "intentHash", session.intentHash(), "planId", session.plan().planId(),
-                        "planVersion", session.plan().version(), "generator", "planner-harness")));
+                        "planVersion", session.plan().version(), "generator", "planner-harness",
+                        "treeVersion", "open".equals(session.plan().nodes().get(0).unlockRule()) ? "0.2" : "0.1")));
 
         Map<String, Long> stageIds = new LinkedHashMap<>();
         session.plan().nodes().stream()
@@ -215,7 +216,12 @@ public class ExperimentCreationService {
                 repository.insertTask(experimentId, nodeId, new CreationModels.PlanTask(
                         task.title(), task.description(), task.validationType(), task.validationConfig()), taskIndex);
             }
-            if (parentId != null) repository.insertDependency(experimentId, parentId, nodeId);
+        }
+        // The root can depend on leaves that have no database id until the first pass finishes.
+        for (PositionedNode node : ordered) {
+            for (String required : node.prerequisiteKeys()) {
+                repository.insertDependency(experimentId, nodeIds.get(required), nodeIds.get(node.key()));
+            }
         }
         repository.finishMaterialization(sessionId, session.plan().planId(), idempotencyKey, experimentId);
         return courseRepository.findExperiment(experimentId, userId);

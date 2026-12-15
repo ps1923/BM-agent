@@ -8,3 +8,7 @@ desktop/node_modules/
 desktop/dist/
 desktop/runtime/**
 !desktop/runtime/.gitkeep
+online-web/node_modules/
+online-web/test-results/
+online-web/playwright-report/
+backend/src/main/resources/static/online/

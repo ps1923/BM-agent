@@ -44,11 +44,16 @@ async def main() -> None:
         payload = result.structured_content
         assert payload is not None
         assert len(payload["nodes"]) >= 3
-        assert all(
-            node["prerequisite_keys"] == ([] if node["parent_key"] is None else [node["parent_key"]])
-            for node in payload["nodes"]
-        )
-        assert all(node["unlock_rule"] == "all_prerequisites_completed" for node in payload["nodes"])
+        assert payload["schema_version"] == "0.2"
+        nodes = {node["key"]: node for node in payload["nodes"]}
+        order = {key: node["tasks"][0]["validation_config"]["order"] for key, node in nodes.items()}
+        assert sorted(order.values()) == list(range(1, len(nodes) + 1))
+        for key, node in nodes.items():
+            assert node["unlock_rule"] == "open"
+            assert node["tasks"][0]["validation_config"]["workspace"] == "shared"
+            assert all(order[dep] < order[key] for dep in node["prerequisite_keys"])
+            if node["parent_key"]:
+                assert key in nodes[node["parent_key"]]["prerequisite_keys"]
         assert all(node["completion_rule"] == "all_tasks_completed" for node in payload["nodes"])
         assert not any(key in payload for key in ("messages", "conversation"))
     print(f"requirements=1 tool, planner=1 tool, tree={len(payload['nodes'])} nodes: OK")
